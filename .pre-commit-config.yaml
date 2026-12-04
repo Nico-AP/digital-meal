@@ -27,13 +27,25 @@ repos:
       - id: django-upgrade
         args: ['--target-version', '5.2']
 
-  - repo: https://github.com/pypa/pip-audit
-    rev: v2.10.0
+  # Keep uv.lock in sync with pyproject.toml
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.12.24
     hooks:
-      -   id: pip-audit
-          stages: [pre-push]
-          files: ^requirements/.*\.txt$
-          args: ["-r", "requirements/base.txt", "-r", "requirements/production.txt"]
+      - id: uv-lock
+
+  # Audit the locked production dependencies for known vulnerabilities
+  - repo: local
+    hooks:
+      - id: pip-audit
+        name: pip-audit
+        stages: [pre-push]
+        files: ^(pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+        language: system
+        entry: >-
+          bash -c 'tmp=$(mktemp) && trap "rm -f $tmp" EXIT &&
+          uv export --frozen --no-dev --group prod --no-emit-project --no-hashes -o "$tmp" > /dev/null &&
+          uvx pip-audit --disable-pip --no-deps -r "$tmp"'
 
   # Run the Ruff linter.
   - repo: https://github.com/astral-sh/ruff-pre-commit

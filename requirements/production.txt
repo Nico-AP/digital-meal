@@ -1,4 +1,0 @@
--r base.txt
-
-gunicorn==26.0.0  # https://github.com/benoitc/gunicorn
-mysqlclient==2.2.8  # https://github.com/PyMySQL/mysqlclient

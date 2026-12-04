@@ -44,8 +44,9 @@ DigitalMeal/
 ├── locale/                  # Internationalisation (German)
 ├── logs/                    # Application log files (auto-created)
 ├── media/                   # User-uploaded files
-├── requirements/            # Python dependency files
 ├── templates/               # Base template overrides (allauth, Django defaults)
+├── pyproject.toml           # Python dependencies (managed with uv) and tool config
+├── uv.lock                  # Locked dependency versions
 └── .sass/                   # Node project for SASS compilation
 ```
 

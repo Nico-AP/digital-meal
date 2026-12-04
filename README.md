@@ -70,21 +70,23 @@ git clone https://github.com/your-username/digital-meal.git
 cd digital-meal
 ```
 
-2. **Set up a virtual environment**
+2. **Install dependencies**
+
+This project uses [uv](https://docs.astral.sh/uv/) to manage Python and its dependencies
+(install it with `curl -LsSf https://astral.sh/uv/install.sh | sh` or `brew install uv`).
 
 ```bash
-python -m venv venv
-source venv/bin/activate   # On Windows use: venv\Scripts\activate
+uv sync
 ```
 
-3. **Install dependencies**
+This creates `.venv/` with Python 3.12 and installs all runtime and development dependencies,
+including the spaCy language models used for the wordcloud pre-processing.
+Prefix commands with `uv run` (as below) or activate the environment with `source .venv/bin/activate`.
+
+3. **Install the pre-commit hooks**
 
 ```bash
-pip install -r requirements.txt
-
-# For the wordcloud pre-processing, we also need:
-python -m spacy download en_core_web_sm
-python -m spacy download de_core_news_sm
+uv run pre-commit install --hook-type pre-commit --hook-type pre-push
 ```
 
 4. **Configure environment variables**
@@ -100,7 +102,7 @@ Edit `.env` to set your local environment variables.
 5. **Apply database migrations**
 
 ```bash
-python manage.py migrate
+uv run python manage.py migrate
 ```
 
 6. **Add necessary settings to settings.py.**
@@ -113,13 +115,13 @@ ALLOWED_REPORT_DOMAINS = ['some-domain.com']  # Is used to verify the report lin
 7. **Create a superuser (admin account)**
 
 ```bash
-python manage.py createsuperuser
+uv run python manage.py createsuperuser
 ```
 
 8. **Run the development server**
 
 ```bash
-python manage.py runserver
+uv run python manage.py runserver
 ```
 
 9. **Access the application**
@@ -135,11 +137,11 @@ Open your browser and navigate to: http://127.0.0.1:8000/
 The callback URL of TikTok is set to the production environment.
 
 To test integration locally, authenticate/request data takeout in the production environment,
-go to /admin and replicate the access token in the dev environment (`python manage.py shell`).
+go to /admin and replicate the access token in the dev environment (`uv run python manage.py shell`).
 
 Next, update the current session with the open_id by (1) getting the session ID from the
 browser cookie (use dev tools) and (2) setting the "tiktok_open_id" in the session by using
-`python manage.py edit_session`.
+`uv run python manage.py edit_session`.
 
 ### Compile CSS
 
