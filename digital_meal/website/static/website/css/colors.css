@@ -150,7 +150,7 @@
 
 /* Buttons */
 .orange-button {
-    background: var(--orange);
+    background: var(--orange) !important;
     text-decoration: none;
 }
 

@@ -12,7 +12,7 @@
   </c-slot>
 
   <c-slot name="content">
-    {% with seconds=scroll_threshold_sec|floatformat:"0" pct_display=scroll_threshold_sec|floatformat:"0"  %}
+    {% with seconds=scroll_threshold_sec|floatformat:"0" pct_display=scroll_threshold_sec|floatformat:"0" %}
       <div class="text-black fw-bold">
         {% if scroll_threshold_sec <= 3 %}
           {% blocktranslate %}

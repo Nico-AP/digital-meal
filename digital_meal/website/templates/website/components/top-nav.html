@@ -1,11 +1,15 @@
-{# djlint:off D018 #}
 {% load static %}
+
+{% url 'wagtail_serve' '' as home_url %}
+{% url 'wagtail_serve' 'lehrpersonen/' as teachers_url %}
+{% url 'wagtail_serve' 'teilnehmende/' as participants_url %}
+{% url 'wagtail_serve' 'about/' as about_url %}
 
 <div class="d-flex flex-column">
 
   <div class="row flex-row align-items-stretch d-none d-lg-flex">
     <div class="col">
-      <a href="/">
+      <a href="{{ home_url }}">
         <img alt="Digital Meal Brand"
              src="{% static 'website/img/DigitalMeal_logo.svg' %}"
              height="100px" />
@@ -13,19 +17,19 @@
     </div>
     <div class="col"></div>
     <div class="col nav-element bg-yellow nav-active">
-      <a href="/lehrpersonen" class="nav-link">für Lehrpersonen</a>
+      <a href="{{ teachers_url }}" class="nav-link">für Lehrpersonen</a>
     </div>
     <div class="col nav-element bg-orange">
-      <a href="/teilnehmende">für Teilnehmende</a>
+      <a href="{{ participants_url }}">für Teilnehmende</a>
     </div>
     <div class="col nav-element bg-green">
-      <a href="/about">Über uns</a>
+      <a href="{{ about_url }}">Über uns</a>
     </div>
   </div>
 
   <div class="row flex-row d-lg-none align-items-center">
     <div class="col">
-      <a href="/">
+      <a href="{{ home_url }}">
         <img alt="Digital Meal Brand"
              src="{% static 'website/img/DigitalMeal_logo.svg' %}"
              height="100px" />
@@ -44,13 +48,13 @@
 
   <div class="collapse d-lg-none" id="collapseNav">
     <div class="col nav-element bg-yellow nav-active">
-      <a href="/lehrpersonen">für Lehrpersonen</a>
+      <a href="{{ teachers_url }}">für Lehrpersonen</a>
     </div>
     <div class="col nav-element bg-orange">
-      <a href="/teilnehmende">für Teilnehmende</a>
+      <a href="{{ participants_url }}">für Teilnehmende</a>
     </div>
     <div class="col nav-element bg-green">
-      <a href="/about">Über uns</a>
+      <a href="{{ about_url }}">Über uns</a>
     </div>
   </div>
 

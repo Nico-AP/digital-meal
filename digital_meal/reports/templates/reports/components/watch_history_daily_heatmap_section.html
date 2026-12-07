@@ -1,11 +1,9 @@
-{# djlint:off H021, H023 #}
-
 <div class="section-container">
   <div class="report-section bg-orange">
     <div class="report-content row">
       <div class="col-12 col-lg-5 pe-lg-5">
         {% if target == "individual" %}
-        <h2>Wann nutzt du {{ platform }} in einer durch&shy;schnittlichen Woche am intensivsten?</h2>
+        <h2>Wann nutzt du {{ platform }} in einer {# djlint:off H023 #}durch&shy;schnittlichen{# djlint:on #} Woche am intensivsten?</h2>
         <p class="text-start">
           Die folgende Grafik veranschaulicht die Intensität deiner durchschnittlichen {{ platform }}‑Nutzung
           über den Verlauf einer typischen Woche.

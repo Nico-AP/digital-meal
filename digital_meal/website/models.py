@@ -18,17 +18,20 @@ class ColorChoiceBlock(blocks.ChoiceBlock):
     """
     Color choices according to the main colors defined in
     Digital Meal's corporate design plus black and white.
+
+    The values are used as CSS class suffixes (cta-bg-<value>, cta-fg-<value>),
+    defined in website/css/call_to_action.css.
     """
 
     choices = [
-        ("#BFE2E0", "Blue"),
-        ("#C8C1E1", "Purple"),
-        ("#F7B17B", "Orange"),
-        ("#F5E165", "Yellow"),
-        ("#D6E297", "Lightgreen"),
-        ("#9BCEA4", "Green"),
-        ("#FFFFFF", "White"),
-        ("#212529", "Black"),
+        ("blue", "Blue"),
+        ("purple", "Purple"),
+        ("orange", "Orange"),
+        ("yellow", "Yellow"),
+        ("lightgreen", "Lightgreen"),
+        ("green", "Green"),
+        ("white", "White"),
+        ("black", "Black"),
     ]
 
     class Meta:
@@ -58,10 +61,10 @@ class CallToActionBlock(blocks.StructBlock):
     cta_linktext = blocks.TextBlock(label="Link text")
     cta_link = blocks.URLBlock(label="Link URL")
     cta_link_target = LinkTargetChoiceBlock(label="Link target", default="_blank")
-    background_color = ColorChoiceBlock(default="#F5E165")
-    text_color = ColorChoiceBlock(default="#212529")
-    button_background_color = ColorChoiceBlock(default="#F7B17B")
-    button_text_color = ColorChoiceBlock(default="#212529")
+    background_color = ColorChoiceBlock(default="yellow")
+    text_color = ColorChoiceBlock(default="black")
+    button_background_color = ColorChoiceBlock(default="orange")
+    button_text_color = ColorChoiceBlock(default="black")
 
     def get_form_context(self, value, prefix="", errors=None):
         context = super().get_form_context(value, prefix=prefix, errors=errors)

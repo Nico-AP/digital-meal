@@ -62,3 +62,11 @@
 .dm-form input[type=checkbox]:hover {
     cursor: pointer;
 }
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.qr-code-image {
+    max-height: 400px;
+}

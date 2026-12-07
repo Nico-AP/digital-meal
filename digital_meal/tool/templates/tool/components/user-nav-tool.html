@@ -1,11 +1,10 @@
-{# djlint:off H021, D018 #}
 <div id="user-nav-bar" class="bg-lightgreen">
   <div class="container">
     <div class="row">
       <div class="d-flex justify-content-between user-nav-content">
         <div>
-          <button class="me-3"><a href="/"><b>Zur Webseite</b></a></button>
-          <span><a href="{% url 'tool_main_page' %}" class="text-white" style="text-decoration: none;"><b>Meine&nbsp;Klassen</b></a></span>
+          <a class="button me-3" href="{% url 'wagtail_serve' '' %}"><b>Zur Webseite</b></a>
+          <span><a href="{% url 'tool_main_page' %}" class="text-white text-decoration-none"><b>Meine&nbsp;Klassen</b></a></span>
         </div>
         <div class="ps-3" >
           {% if user.is_authenticated %}

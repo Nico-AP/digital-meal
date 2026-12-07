@@ -1,0 +1,11 @@
+/* Digital Meal branding in the Wagtail admin (sidebar and login page). */
+
+.dm-admin-logo {
+    background: white !important;
+}
+
+.dm-admin-login-logo {
+    background: white;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}

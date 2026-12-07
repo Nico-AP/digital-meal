@@ -146,11 +146,9 @@
                 <div class="d-flex flex-row flex-wrap align-items-start">
                   <div class="pe-4 text-start">
                     <p class="text-small"><b>Digital Meal</b></p>
-                    {# djlint:off D018 #}
-                    <p class="text-small">▪ <a href="/agb" target="_blank">AGB</a></p>
-                    <p class="text-small">▪ <a href="/dsb" target="_blank">Datenschutzerklärung</a></p>
-                    <p class="text-small">▪ <a href="/about">Impressum</a></p>
-                    {# djlint:on #}
+                    <p class="text-small">▪ <a href="{% url 'wagtail_serve' 'agb/' %}" target="_blank">AGB</a></p>
+                    <p class="text-small">▪ <a href="{% url 'wagtail_serve' 'dsb/' %}" target="_blank">Datenschutzerklärung</a></p>
+                    <p class="text-small">▪ <a href="{% url 'wagtail_serve' 'about/' %}">Impressum</a></p>
                   </div>
                 </div>
               </div>
@@ -179,9 +177,7 @@
         <h4>An welche E-Mail-Adresse soll der Link zur Auswertung gesendet werden?</h4>
         <p>
           <input id="email-input" class="w-100 mt-2" name="email" />
-          {# djlint:off H021 #}
-          <span id="email-input-error" style="display: none; color: darkred;">Das ist keine gültige E-Mail-Adresse</span>
-          {# djlint:on #}
+          <span id="email-input-error" class="form-error-message" hidden>Das ist keine gültige E-Mail-Adresse</span>
         </p>
 
       </div>
@@ -199,10 +195,8 @@
   <div class="modal-dialog modal-xl modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-body">
-        {# djlint:off H021 #}
-        <p id="send-mail-success" style="display: none;">Der Link wurde an die angegebene E-Mail-Adresse gesendet.</p>
-        <p id="send-mail-error" style="display: none;">Der Link konnte nicht an die angegebene E-Mail-Adresse gesendet werden.</p>
-        {# djlint:on #}
+        <p id="send-mail-success" hidden>Der Link wurde an die angegebene E-Mail-Adresse gesendet.</p>
+        <p id="send-mail-error" hidden>Der Link konnte nicht an die angegebene E-Mail-Adresse gesendet werden.</p>
       </div>
       <div class="modal-footer">
         <button type="button" data-bs-dismiss="modal">Okay</button>
