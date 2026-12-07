@@ -8,6 +8,11 @@ on:
     branches:
       - dev
 
+# A newer push to the same branch/PR cancels the run that is still in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -42,9 +47,9 @@ jobs:
           - 3306:3306
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -u root -proot"
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 20
 
     steps:
       - name: Checkout code
@@ -68,14 +73,11 @@ jobs:
         run: |
           mysql -h 127.0.0.1 -u root -proot -e "GRANT ALL PRIVILEGES ON *.* TO 'mariadb'@'%';"
 
-      - name: Run migrations
-        run: uv run python manage.py migrate --noinput
-
       - name: Run collectstatic
         run: uv run python manage.py collectstatic --noinput
 
       - name: Run tests
-        run: uv run python manage.py test
+        run: uv run python manage.py test --parallel
 
 #      - name: Run security check
 #        run: |

@@ -362,6 +362,15 @@ uv run celery -A config.celery_app worker --loglevel=info
 uv run python manage.py test
 ```
 
+To run the tests in parallel on all CPU cores:
+
+```bash
+uv run python manage.py test --parallel
+```
+
+Parallel runs need `tblib` (part of the `dev` group) to report failing tests with their
+tracebacks. Without it, the first failure aborts the run with no usable feedback.
+
 Or with coverage:
 
 ```bash

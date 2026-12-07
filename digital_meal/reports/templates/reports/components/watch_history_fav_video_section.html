@@ -12,7 +12,7 @@
               Dein Lieblingsvideo<br /><span class="fw-bold font-size-highlight blue-highlight">{{ fav_vid.title }}</span><br />hast du dir im gesamten Zeitraum <span class="fw-bold font-size-highlight blue-highlight">{{ fav_vid.count }}&nbsp;mal</span> angesehen.
             </p>
           {% elif platform == "TikTok" %}
-            {% if fav_vid.0.channel %}
+            {% if fav_vid.channel %}
               <p class="text-center">
                 Dein Lieblingsvideo<br /> ist von <span class="fw-bold font-size-highlight blue-highlight">{{ fav_vid.channel }}</span><br /> und du hast es dir im gesamten Zeitraum <span class="fw-bold font-size-highlight blue-highlight">{{ fav_vid.count }}&nbsp;mal</span> angesehen.
               </p>

@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import ddm.core
@@ -81,3 +82,12 @@ WEBPACK_LOADER = {
 DDM_SETTINGS = {
     "EMAIL_PERMISSION_CHECK": r".*(\.|@).*\.ch$",
 }
+
+
+# TESTS
+# ------------------------------------------------------------------------------
+# Speed up password hashing when running "manage.py test"
+if sys.argv[1:2] == ["test"]:
+    PASSWORD_HASHERS = [
+        "django.contrib.auth.hashers.MD5PasswordHasher",
+    ]
