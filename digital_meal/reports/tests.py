@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timedelta
+from unittest.mock import patch
 
 from ddm.datadonation.models import DataDonation, DonationBlueprint, FileUploader
 from ddm.datadonation.schemas import JSONParserConfig
@@ -601,6 +602,9 @@ class TestTikTokReports(TestCase):
     Tests if class, individual, and example reports are rendered correctly.
     """
 
+    FAKE_THUMBNAIL = "https://example.com/fake-thumbnail.jpg"
+    FAKE_CHANNEL = "fake-channel"
+
     @classmethod
     def setUpTestData(cls):
         # Create User
@@ -676,6 +680,22 @@ class TestTikTokReports(TestCase):
 
         cls.htmx_headers = {"HTTP_HX-Request": "true"}
 
+    def setUp(self):
+        # Avoid calls to TikTok's oEmbed API and the rate-limit pause between them.
+        metadata_patcher = patch(
+            "digital_meal.reports.views.tiktok.get_video_metadata",
+            return_value={
+                "thumbnail": self.FAKE_THUMBNAIL,
+                "channel": self.FAKE_CHANNEL,
+            },
+        )
+        self.mock_get_video_metadata = metadata_patcher.start()
+        self.addCleanup(metadata_patcher.stop)
+
+        sleep_patcher = patch("digital_meal.reports.views.tiktok.time.sleep")
+        sleep_patcher.start()
+        self.addCleanup(sleep_patcher.stop)
+
     def test_individual_report(self):
         # Create donation
         participant = Participant.objects.create(
@@ -710,6 +730,9 @@ class TestTikTokReports(TestCase):
         )
         response = self.client.get(report_url_wh, **self.htmx_headers)
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.FAKE_THUMBNAIL)
+        self.mock_get_video_metadata.assert_called()
+        self.assertContains(response, self.FAKE_CHANNEL)
 
         required_templates = [
             "reports/tiktok/_watch_history_report_individual.html",
@@ -845,6 +868,8 @@ class TestTikTokReports(TestCase):
         response = self.client.get(report_wh_url, **self.htmx_headers)
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.FAKE_THUMBNAIL)
+        self.assertContains(response, f"von {self.FAKE_CHANNEL}")
 
         required_templates = [
             "reports/tiktok/_watch_history_report_class.html",
@@ -958,6 +983,7 @@ class TestTikTokReports(TestCase):
         url = reverse("tiktok_example_report_wh_sections")
         response = self.client.get(url, **self.htmx_headers)
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.FAKE_THUMBNAIL)
 
         required_templates = [
             "reports/tiktok/_watch_history_report_individual.html",
