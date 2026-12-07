@@ -1,4 +1,3 @@
-import time
 from datetime import timedelta
 
 from django.test import TestCase
@@ -28,12 +27,11 @@ class TestOAuthStateToken(TestCase):
 
     def test_cleanup_expired_deletes_old_tokens(self):
         expired_token = OAuthStateToken.objects.create()
-        expired_token.created_at = timezone.now() - timedelta(hours=24)
+        expired_token.created_at = timezone.now() - timedelta(hours=24, minutes=1)
         expired_token.save()
         _ = OAuthStateToken.objects.create()
 
         self.assertEqual(OAuthStateToken.objects.count(), 2)
-        time.sleep(2)
         n_deleted = OAuthStateToken.cleanup_expired()
 
         self.assertEqual(n_deleted, 1)
