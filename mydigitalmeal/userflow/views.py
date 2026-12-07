@@ -33,7 +33,7 @@ class OverviewView(LoginAndProfileRequiredMixin, AddUserflowSessionMixin, Templa
     def get(self, request, *args, **kwargs):
         # TODO: Set up redirect when tested
         # profile = self.get_user_profile()  # noqa: ERA001
-        # n_stats_requests = StatisticsRequest.objects.filter(profile=profile).count()  # noqa: ERA001, E501
+        # n_stats_requests = StatisticsRequest.objects.filter(profile=profile).count()  # noqa: ERA001
         # if n_stats_requests == 0:
         #     return redirect(URLShortcut.DONATION_DDM)  # noqa: ERA001
 

@@ -4,7 +4,7 @@
 
 | Tool          | Version         | Notes                                               |
 |---------------|-----------------|-----------------------------------------------------|
-| Python        | 3.12            | Required; use pyenv or a system package             |
+| uv            | 0.12+           | Manages Python 3.12 and all Python dependencies     |
 | Node.js + npm | any current LTS | Required only for My Digital Meal CSS compilation   |
 | Redis         | 7+              | Required for Celery; `redis-server` must be running |
 | MySQL         | 8+              | Production only; SQLite is used locally             |
@@ -21,31 +21,25 @@ git clone <repo-url>
 cd DigitalMeal
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Install Python and dependencies
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
+(`curl -LsSf https://astral.sh/uv/install.sh | sh` or `brew install uv`), then:
 
 ```bash
-python -m venv venv
-source venv/bin/activate        # macOS / Linux
-venv\Scripts\activate           # Windows
+uv sync
 ```
 
-### 3. Install Python dependencies
+This creates `.venv/` with Python 3.12 (as pinned in `.python-version`)
+and installs the runtime dependencies plus the `dev` group from `uv.lock`. 
+The spaCy language models (`en_core_web_sm`, `de_core_news_sm`) required for 
+word cloud generation are installed as regular dependencies.
 
-```bash
-pip install -r requirements/base.txt
-pip install -r requirements/development.txt
-```
+Commands below are prefixed with `uv run`, which runs them inside `.venv/`. Alternatively, activate
+the environment with `source .venv/bin/activate` (macOS / Linux) or `.venv\Scripts\activate`
+(Windows) and drop the prefix.
 
-### 4. Download spaCy language models
-
-Required for word cloud generation in reports:
-
-```bash
-python -m spacy download en_core_web_sm
-python -m spacy download de_core_news_sm
-```
-
-### 5. Set up environment variables
+### 3. Set up environment variables
 
 ```bash
 cp .env.example .env
@@ -68,25 +62,25 @@ TIKTOK_REDIRECT_URL=<your-callback-url>
 Email and database settings can be left empty in `local.py` — the local settings use SQLite and
 print emails to the console.
 
-### 6. Install pre-commit hooks
+### 4. Install pre-commit hooks
 
 ```bash
-pre-commit install
+uv run pre-commit install --hook-type pre-commit --hook-type pre-push
 ```
 
-### 7. Apply database migrations
+### 5. Apply database migrations
 
 ```bash
-python manage.py migrate
+uv run python manage.py migrate
 ```
 
-### 8. Create a superuser
+### 6. Create a superuser
 
 ```bash
-python manage.py createsuperuser
+uv run python manage.py createsuperuser
 ```
 
-### 9. Install SASS dependencies (My Digital Meal only)
+### 7. Install SASS dependencies (My Digital Meal only)
 
 ```bash
 cd .sass
@@ -94,7 +88,7 @@ npm install
 cd ..
 ```
 
-### 10. Local Domain Setup for Development
+### 8. Local Domain Setup for Development
 
 To test subdomain routing locally, you need to map custom domains to your
 local machine by editing your hosts file.
@@ -140,11 +134,11 @@ Save the file. It may be that you then have to flush the DNS cache by running in
 ipconfig /flushdns
 ```
 
-### 11. Running the Dev Server
+### 9. Running the Dev Server
 
 Start Django binding to all interfaces:
 ```bash
-python manage.py runserver 0.0.0.0:8000
+uv run python manage.py runserver 0.0.0.0:8000
 ```
 
 Then access the app at:
@@ -155,6 +149,29 @@ Make sure both domains are in `ALLOWED_HOSTS` in your local settings:
 ```python
 ALLOWED_HOSTS = ['domain.test', 'sub.domain.test']
 ```
+
+---
+
+## Managing Dependencies
+
+Dependencies are declared in `pyproject.toml` and locked in `uv.lock`:
+
+| Group                  | Contents                                   | Installed by                        |
+|------------------------|--------------------------------------------|-------------------------------------|
+| `[project]`            | runtime dependencies (incl. spaCy models)  | always                              |
+| `dev` (default group)  | linters, test and debug tooling            | `uv sync` (skip with `--no-dev`)    |
+| `prod`                 | `gunicorn`, `mysqlclient`                  | `uv sync --group prod`              |
+
+```bash
+uv add <package>                   # add a runtime dependency
+uv add --group dev <package>       # add a dev dependency
+uv remove <package>
+uv lock --upgrade-package <pkg>    # bump a single package
+uv sync                            # bring .venv in line with uv.lock
+```
+
+The spaCy models are pinned to wheel URLs under `[tool.uv.sources]`; update those URLs when
+upgrading spaCy to a new minor version.
 
 ---
 
@@ -332,7 +349,7 @@ To test true async behaviour locally, start Redis and a worker:
 
 ```bash
 redis-server
-celery -A config.celery_app worker --loglevel=info
+uv run celery -A config.celery_app worker --loglevel=info
 ```
 
 ---
@@ -342,14 +359,14 @@ celery -A config.celery_app worker --loglevel=info
 ### Run the test suite
 
 ```bash
-python manage.py test
+uv run python manage.py test
 ```
 
 Or with coverage:
 
 ```bash
-coverage run manage.py test
-coverage report
+uv run coverage run manage.py test
+uv run coverage report
 ```
 
 Coverage is configured in `pyproject.toml`:
@@ -371,8 +388,8 @@ All tools are configured in `pyproject.toml` and run automatically via pre-commi
 ### ruff — linting and formatting
 
 ```bash
-ruff check .          # lint
-ruff format .         # format
+uv run ruff check .          # lint
+uv run ruff format .         # format
 ```
 
 Target: Python 3.12. A broad set of rule categories is enabled (style, security, Django-specific, etc.).
@@ -381,7 +398,7 @@ Some rules are selectively ignored for `digital_meal/` and `shared/portability/`
 ### mypy — type checking
 
 ```bash
-mypy .
+uv run mypy .
 ```
 
 `check_untyped_defs = true` is set. Migrations are excluded. Django and DRF stubs are active.
@@ -389,8 +406,8 @@ mypy .
 ### djlint — template linting
 
 ```bash
-djlint . --lint
-djlint . --check      # format check
+uv run djlint . --lint
+uv run djlint . --check      # format check
 ```
 
 Max line length: 119. Blank lines enforced after `load`, `extends`, and `include` tags.
@@ -398,7 +415,7 @@ Max line length: 119. Blank lines enforced after `load`, `extends`, and `include
 ### Pre-commit hooks
 
 ```bash
-pre-commit run --all-files    # run all hooks manually
+uv run pre-commit run --all-files    # run all hooks manually
 ```
 
 Installed hooks:
@@ -407,7 +424,9 @@ Installed hooks:
 - **django-upgrade**: auto-upgrades code to Django 5.2 patterns.
 - **ruff**: linting and formatting (runs on commit).
 - **djlint**: template linting (runs on commit).
-- **pip-audit**: dependency vulnerability scan (runs on push).
+- **uv-lock**: checks that `uv.lock` is up to date with `pyproject.toml`.
+- **pip-audit**: scans the locked runtime + `prod` dependencies for known vulnerabilities
+  (runs on push when `pyproject.toml` or `uv.lock` change).
 
 ---
 
@@ -437,12 +456,12 @@ To test locally:
 
 1. Complete authentication in the production environment.
 2. Open `/admin` in the production environment and copy the resulting `TikTokAccessToken` record.
-3. Replicate it in the local database via `python manage.py shell`.
+3. Replicate it in the local database via `uv run python manage.py shell`.
 4. Get your local session ID from the browser's developer tools (cookie named `sessionid`).
 5. Inject the `tiktok_open_id` into the session:
 
 ```bash
-python manage.py edit_session
+uv run python manage.py edit_session
 ```
 
 ---
@@ -463,14 +482,16 @@ Key differences from local:
 
 ### Checklist
 
-1. Set all required environment variables (see [Environment Variables](#environment-variables)).
-2. Run migrations: `python manage.py migrate`.
-3. Collect static files: `python manage.py collectstatic`.
-4. Ensure the `logs/` directory is writable by the application process.
+1. Install dependencies without the dev tools: `uv sync --locked --no-dev --group prod`
+   (the `prod` group adds `gunicorn` and `mysqlclient`).
+2. Set all required environment variables (see [Environment Variables](#environment-variables)).
+3. Run migrations: `uv run python manage.py migrate`.
+4. Collect static files: `uv run python manage.py collectstatic`.
+5. Ensure the `logs/` directory is writable by the application process.
 
 ### Static files
 
-In production, `python manage.py collectstatic` writes all static assets to `staticfiles/`.
+In production, `manage.py collectstatic` writes all static assets to `staticfiles/`.
 Serve this directory via your web server (nginx, etc.), not through Django.
 
 ### DDM webpack bundles

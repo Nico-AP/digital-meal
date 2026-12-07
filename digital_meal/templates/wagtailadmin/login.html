@@ -1,13 +1,17 @@
-{# djlint:off H021 #}
 {% extends "wagtailadmin/login.html" %}
 {% load static %}
+
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'website/css/wagtail_admin.css' %}" />
+{% endblock extra_css %}
 
 {% block branding_login %}
 <img
     alt="Digital Meal Logo"
-    class="custom-brand"
+    class="custom-brand dm-admin-login-logo"
     id="header-brand-full"
     src="{% static 'website/img/DigitalMeal_logo.svg' %}"
-    style="background: white; border-radius: 10px; margin-bottom: 25px;" />
+/>
 Content Management
 {% endblock branding_login %}

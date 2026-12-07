@@ -4,10 +4,11 @@ document.addEventListener("DOMContentLoaded", function () {
         let emailAddress = emailInput.value;
 
         let mailFormat = /\S+@\S+\.\S+/;
+        let inputError = document.getElementById("email-input-error");
         if (emailAddress.match(mailFormat)) {
-            document.getElementById("email-input-error").style.display = "none";
+            inputError.hidden = true;
         } else {
-            document.getElementById("email-input-error").style.display = "block";
+            inputError.hidden = false;
             let sendLinkModal = new bootstrap.Modal(document.getElementById("send-link"));
             sendLinkModal.hide();
             return false;
@@ -24,6 +25,10 @@ document.addEventListener("DOMContentLoaded", function () {
 function sendLinkToReport(postUrl, csrfToken, toAddress) {
     let reportUrl = window.location.href;
 
+    let successMsg = document.getElementById("send-mail-success");
+    let errorMsg = document.getElementById("send-mail-error");
+    let msgModal = new bootstrap.Modal(document.getElementById("send-link-message"));
+
     fetch(postUrl, {
         method: "POST",
         headers: {
@@ -34,22 +39,19 @@ function sendLinkToReport(postUrl, csrfToken, toAddress) {
     })
     .then(response => {
         if (response.ok) {
-            document.getElementById("send-mail-success").style.display = "block";
-            document.getElementById("send-mail-error").style.display = "none";
+            successMsg.hidden = false;
+            errorMsg.hidden = true;
         } else {
-            document.getElementById("send-mail-success").style.display = "none";
-            document.getElementById("send-mail-error").style.display = "block";
+            successMsg.hidden = true;
+            errorMsg.hidden = false;
         }
-
-        let messageModal = new bootstrap.Modal(document.getElementById("send-link-message"));
-        messageModal.show();
+        msgModal.show();
     })
     .catch(error => {
         console.error("Error:", error);
-        document.getElementById("send-mail-success").style.display = "none";
-        document.getElementById("send-mail-error").style.display = "block";
+        successMsg.hidden = true;
+        errorMsg.hidden = false;
 
-        let messageModal = new bootstrap.Modal(document.getElementById("send-link-message"));
-        messageModal.show();
+        msgModal.show();
     });
 }

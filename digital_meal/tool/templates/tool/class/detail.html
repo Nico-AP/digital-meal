@@ -1,4 +1,3 @@
-{# djlint:off H021 #}
 {% extends "tool/base.html" %}
 
 {% load qr_code static %}
@@ -89,11 +88,12 @@
       </p>
 
       <p>
-        <a href="{{ test_participation_url }}"
-           target="_blank">
-          <button class="orange-button fs-4 ps-3 pe-3 pt-2 pb-2 fw-bold">
-            zur Test-Teilnahme &#8594
-          </button>
+        <a
+          href="{{ test_participation_url }}"
+          target="_blank"
+          class="button orange-button fs-4 ps-3 pe-3 pt-2 pb-2 fw-bold"
+        >
+          zur Test-Teilnahme &#8594
         </a>
       </p>
     </div>
@@ -107,20 +107,22 @@
         geben).
       </p>
 
-      <div class="text-center position-relative" onclick="copyLinkToClipboard()"
-           style="cursor: pointer;">
-        <img src="{% qr_url_from_text participation_url %}"
-             alt="Participation URL"
-             style="max-height: 400px;"
-             class="w-100"
+      <div class="text-center position-relative cursor-pointer" onclick="copyLinkToClipboard()">
+        <img
+          src="{% qr_url_from_text participation_url %}"
+          alt="Participation URL"
+          class="w-100 qr-code-image"
         />
-        <input type="hidden"
-               id="teilnahmelink"
-               value="{{ participation_url }}"
+        <input
+          type="hidden"
+          id="teilnahmelink"
+          value="{{ participation_url }}"
         />
-        <div id="copydisclaimer"
-             class="text-center w-100 position-absolute top-50"
-             style="display: none;">
+        <div
+          id="copydisclaimer"
+          class="text-center w-100 position-absolute top-50"
+          hidden
+        >
         <span class="p-1 ps-3 pe-3 fw-bold bg-green fs-5 text-black rounded">
           Link kopiert
         </span>
@@ -177,9 +179,11 @@
 
     <div class="col m-0 mb-4 m-lg-3 p-3 bg-purple">
       <h4>
-        <img alt="Icon Datenauswertung"
-             src="{% static 'tool/img/icons/2023_IKMZ_DigitalMeal_Datenauswertung.svg' %}"
-             height="50px" />
+        <img
+          alt="Icon Datenauswertung"
+          src="{% static 'tool/img/icons/2023_IKMZ_DigitalMeal_Datenauswertung.svg' %}"
+          height="50px"
+        />
         Auswertungen
       </h4>
 
@@ -203,9 +207,15 @@
         wenn mindestens 5 Personen erfolgreich teilgenommen haben.
       </p>
 
-      <p><a href="{% url report_view_name classroom.url_id %}" target="_blank"><button
-          class="fs-4 ps-3 pe-3 pt-2 pb-2 fw-bold">Klassenauswertung öffnen
-        &#8594</button></a></p>
+      <p>
+        <a
+          href="{% url report_view_name classroom.url_id %}"
+          target="_blank"
+          class="button fs-4 ps-3 pe-3 pt-2 pb-2 fw-bold"
+        >
+          Klassenauswertung öffnen &#8594
+        </a>
+      </p>
     </div>
 
   </div>

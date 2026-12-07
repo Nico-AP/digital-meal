@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import pandas as pd
 from django.test import TestCase
@@ -36,8 +36,8 @@ class TestWatchHistoryStatisticsGenerator(TestCase):
         generator_interval = WatchHistoryStatisticsGenerator(
             watch_history=self.sample_data,
             scope=StatisticsScope.INTERVAL,
-            interval_start=datetime.datetime(2024, 1, 15, 0, 0, tzinfo=datetime.UTC),
-            interval_end=datetime.datetime(2024, 1, 15, 23, 59, tzinfo=datetime.UTC),
+            interval_start=dt.datetime(2024, 1, 15, 0, 0, tzinfo=dt.UTC),
+            interval_end=dt.datetime(2024, 1, 15, 23, 59, tzinfo=dt.UTC),
         )
         # Should only include the 3 videos from Jan 15
         self.assertEqual(len(generator_interval.data), 3)
@@ -52,8 +52,8 @@ class TestWatchHistoryStatisticsGenerator(TestCase):
 
     def test_get_scope_fields_interval(self):
         """Test scope fields for INTERVAL scope."""
-        start = datetime.datetime(2024, 1, 15, 0, 0, tzinfo=datetime.UTC)
-        end = datetime.datetime(2024, 1, 16, 23, 59, tzinfo=datetime.UTC)
+        start = dt.datetime(2024, 1, 15, 0, 0, tzinfo=dt.UTC)
+        end = dt.datetime(2024, 1, 16, 23, 59, tzinfo=dt.UTC)
 
         generator = WatchHistoryStatisticsGenerator(
             watch_history=self.sample_data,

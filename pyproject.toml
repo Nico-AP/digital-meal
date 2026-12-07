@@ -1,3 +1,61 @@
+[project]
+name = "digital-meal"
+version = "0.1.0"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "bokeh==3.10.2",  # https://github.com/bokeh/bokeh
+    "celery==5.7.0",  # https://github.com/celery/celery
+    "Django==5.2.20",  # https://github.com/django/django
+    "django-allauth==65.23.1",  # https://github.com/pennersr/django-allauth
+    "django-ckeditor-5==0.2.20",  # https://github.com/hvlads/django-ckeditor-5
+    "django-cotton==2.9.0",  # https://github.com/wrabit/django-cotton
+    "django-ddm==3.0.0b4",  # https://github.com/uzh/ddm
+    "django-fernet-encrypted-fields==0.4.0",  # https://github.com/jazzband/django-fernet-encrypted-fields
+    "django-htmx==1.29.0",  # https://github.com/adamchainz/django-htmx
+    "django-qr-code==5.0.0",  # https://github.com/dprog-philippe-docourt/django-qr-code
+    "environs[django]==15.2.0",  # https://pypi.org/project/environs/
+    "langdetect==1.0.9",  # https://github.com/Mimino666/langdetect
+    "numpy==2.5.5",  # https://github.com/numpy/numpy
+    "pandas==3.1.2",  # https://github.com/pandas-dev/pandas
+    "python-dateutil==2.9.0.post0",  # https://github.com/dateutil/dateutil  # pinned here because of celery
+    "redis==8.2.0",  # https://github.com/redis/redis-py
+    "requests==2.34.2",  # https://github.com/psf/requests
+    "spacy==3.8.18",  # https://github.com/explosion/spaCy
+    "wagtail==8.1",  # https://github.com/wagtail/wagtail
+    "wagtailvideos==7.3.1",  # https://github.com/neon-jungle/wagtailvideos
+    "wordcloud==1.9.6",  # https://github.com/amueller/word_cloud
+    # spaCy language models (sources pinned in [tool.uv.sources])
+    "en-core-web-sm",
+    "de-core-news-sm",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",  # https://github.com/python/mypy
+    # Code quality
+    "ruff==0.17.6",  # https://github.com/astral-sh/ruff
+    "coverage==7.18.0",  # https://github.com/nedbat/coveragepy
+    "djlint==1.54.5",  # https://github.com/Riverside-Healthcare/djLint
+    "pre-commit==4.7.0",  # https://github.com/pre-commit/pre-commit
+    "django-debug-toolbar==7.1.1",  # https://github.com/jazzband/django-debug-toolbar
+    "django-coverage-plugin==3.2.2",  # https://github.com/nedbat/django_coverage_plugin
+    "django-browser-reload==1.21.0",  # https://github.com/adamchainz/django-browser-reload
+    "django-watchfiles==1.4.0",  # https://github.com/adamchainz/django-watchfiles
+]
+prod = [
+    "gunicorn==27.0.1",  # https://github.com/benoitc/gunicorn
+    "mysqlclient==2.3.2",  # https://github.com/PyMySQL/mysqlclient
+]
+
+# ==== uv ====
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
+de-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/de_core_news_sm-3.8.0/de_core_news_sm-3.8.0-py3-none-any.whl" }
+
 # ==== Coverage ====
 [tool.coverage.run]
 include = ["digital_meal/**", "shared/**"]
@@ -42,8 +100,8 @@ close_void_tags = true
 format_css = true
 format_js = true
 # TODO: remove T002 when fixed https://github.com/djlint/djLint/issues/687
-ignore = "H006,H030,H031,T002"
-include = "H017,H035"
+ignore = "H006,H030,T002"
+include = "H017"
 indent = 2
 max_line_length = 119
 profile = "django"
@@ -126,7 +184,6 @@ ignore = [
     "S101", # Use of assert detected https://docs.astral.sh/ruff/rules/assert/
     "RUF012", # Mutable class attributes should be annotated with `typing.ClassVar`
     "SIM102", # sometimes it's better to nest
-    "UP038", # Checks for uses of isinstance/issubclass that take a tuple
     # of types for comparison.
     # Deactivated because it can make the code slow:
     # https://github.com/astral-sh/ruff/issues/7871
@@ -135,9 +192,7 @@ ignore = [
 ]
 # The fixes in extend-unsafe-fixes will require
 # provide the `--unsafe-fixes` flag when fixing.
-extend-unsafe-fixes = [
-    "UP038",
-]
+extend-unsafe-fixes = []
 
 [tool.ruff.lint.isort]
 force-single-line = false

@@ -130,6 +130,39 @@
     padding-right: 15px;
 }
 
+/* Podium heights for the class favourites (videos and channels). */
+.podium-step-1 { min-height: 135px; }
+.podium-step-2 { min-height: 105px; }
+.podium-step-3 { min-height: 75px; }
+
+.podium-step-channel-1 { height: 200px; }
+.podium-step-channel-2 { height: 160px; }
+.podium-step-channel-3 { height: 120px; }
+
+.podium-list {
+    padding-left: 50px;
+}
+
+/* Stacked, rotated frames around the favourite video thumbnail. */
+.teaser-frame {
+    padding: 20px;
+}
+
+.rotate-135 { transform: rotate(135deg); }
+.rotate-195 { transform: rotate(195deg); }
+.rotate-15  { transform: rotate(15deg); }
+.rotate-5   { transform: rotate(5deg); }
+.rotate-n5  { transform: rotate(-5deg); }
+
+.stats-heading {
+    height: 90px;
+}
+
+.form-error-message {
+    display: block;
+    color: darkred;
+}
+
 .subs-bullet-point {
     color: white;
     font-weight: bold;

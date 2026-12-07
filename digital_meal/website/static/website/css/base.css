@@ -129,8 +129,9 @@ button:hover,
 .button:hover,
 input[type="submit"]:hover {
     filter: brightness(90%);
-    background: var(--blue) !important;
+    background: var(--blue);
     text-decoration: none;
+    color: black;
 }
 
 .h1, .h2, .h3, .h4, .h5, .h6, h1, h2, h3, h4, h5, h6 {
@@ -167,6 +168,9 @@ a.link-document::before {
     height:20px;
     margin-left: -22px;
     margin-top: 5px;
+}
+a.link-document:hover {
+  color: black !important;
 }
 a.darkblue-button:visited {
     color: white !important;

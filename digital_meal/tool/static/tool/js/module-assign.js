@@ -2,15 +2,15 @@ function showHideSubModules(item) {
   let idToShow = '#'.concat(item.getAttribute('for'), '-sub-modules');
 
   // Hide the placeholder
-  document.getElementById('sub-module-placeholder').style.display = 'none';
+  document.getElementById('sub-module-placeholder').hidden = true;
 
   // Hide all sub-module containers
   document.querySelectorAll('.mt-sub-module-container').forEach(el => {
-    el.style.display = 'none';
+    el.hidden = true;
   });
 
   // Show the target sub-module container
-  document.querySelector(idToShow).style.display = 'block';
+  document.querySelector(idToShow).hidden = false;
 }
 
 function selectModule(moduleId) {

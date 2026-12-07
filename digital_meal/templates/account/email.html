@@ -92,7 +92,7 @@
 
 {% block site_js %}
   {{ block.super }}
-  <script type="text/javascript">
+  <script>
     (function() {
       let message = "{% trans 'Do you really want to remove the selected e-mail address?' %}";
       let actions = document.getElementsByName('action_remove');

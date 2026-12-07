@@ -1,5 +1,9 @@
-{# djlint:off D018 #}
 {% load static %}
+
+{% url 'wagtail_serve' 'forschende/' as researchers_url %}
+{% url 'wagtail_serve' 'lehrpersonen/' as teachers_url %}
+{% url 'wagtail_serve' 'teilnehmende/' as participants_url %}
+{% url 'wagtail_serve' 'about/' as about_url %}
 
 <div>
   <div class="d-flex flex-wrap justify-content-between align-items-xl-stretch footer-container">
@@ -32,18 +36,18 @@
       <div class="d-flex flex-row flex-wrap align-items-start">
         <div class="pe-4">
           <p><b>Digital Meal</b></p>
-          <p>▪ <a href="/lehrpersonen">für Lehrpersonen</a></p>
-          <p>▪ <a href="/teilnehmende">für Teilnehmende</a></p>
-          <p>▪ <a href="/forschende">für Forschende</a></p>
-          <p>▪ <a href="/about">über uns</a></p>
+          <p>▪ <a href="{{ teachers_url }}">für Lehrpersonen</a></p>
+          <p>▪ <a href="{{ participants_url }}">für Teilnehmende</a></p>
+          <p>▪ <a href="{{ researchers_url }}">für Forschende</a></p>
+          <p>▪ <a href="{{ about_url }}">über uns</a></p>
         </div>
         <div>
           <p>&nbsp;</p>
           <p>▪ <a href="{% url 'tool_main_page' %}">Onlinetool</a></p>
-          <p>▪ <a href="/agb" target="_blank">AGB Onlinetool</a></p>
-          <p>▪ <a href="/dsb" target="_blank">Datenschutzerklärung</a></p>
+          <p>▪ <a href="{% url 'wagtail_serve' 'agb/' %}" target="_blank">AGB Onlinetool</a></p>
+          <p>▪ <a href="{% url 'wagtail_serve' 'dsb/' %}" target="_blank">Datenschutzerklärung</a></p>
           <p>▪ <a href="#" data-cc="show-preferencesModal">Cookie Policy</a></p>
-          <p>▪ <a href="/about">Impressum</a></p>
+          <p>▪ <a href="{{ about_url }}">Impressum</a></p>
         </div>
       </div>
     </div>

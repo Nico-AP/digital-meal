@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 from typing import Any
 
 import pandas as pd
@@ -43,8 +43,8 @@ class WatchHistoryStatisticsGenerator:
         self,
         watch_history: list[dict[str, Any]],
         scope: str,
-        interval_start: datetime.datetime | None = None,
-        interval_end: datetime.datetime | None = None,
+        interval_start: dt.datetime | None = None,
+        interval_end: dt.datetime | None = None,
         session_threshold_seconds: int = 600,  # 10 minutes default
     ) -> None:
         """
@@ -68,7 +68,7 @@ class WatchHistoryStatisticsGenerator:
         if scope == StatisticsScope.INTERVAL:
             if not interval_start or not interval_end:
                 interval_end = timezone.now()
-                interval_start = interval_end - datetime.timedelta(days=30)
+                interval_start = interval_end - dt.timedelta(days=30)
             if interval_start >= interval_end:
                 msg = "interval_start must be before interval_end"
                 raise ValueError(msg)
@@ -355,7 +355,7 @@ class WatchHistoryStatisticsGenerator:
         self.stats.update(stats)
         return stats
 
-    def _get_min_max_dates(self) -> tuple[datetime.datetime, datetime.datetime]:
+    def _get_min_max_dates(self) -> tuple[dt.datetime, dt.datetime]:
         """Return min and max dates.
 
         For interval scope, min and max dates are the interval start and end dates.

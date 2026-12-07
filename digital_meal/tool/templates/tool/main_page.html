@@ -22,13 +22,13 @@
         <p>
           Hier finden Sie Links zu den allgemeinen Lehrmaterialien.
         </p>
-        <p style="margin-left:20px;">
-            <a class="link-document" href="/handbuch" target="_blank">
+        <p class="ms-3">
+            <a class="link-document" href="{% url 'wagtail_serve' 'handbuch/' %}" target="_blank">
                 Handbuch für Lehrpersonen
             </a>
         </p>
-        <p style="margin-left:20px;">
-            <a class="link-document" href="/tool/unterrichtsmaterialien" target="_blank">
+        <p class="ms-3">
+            <a class="link-document" href="{% url 'wagtail_serve' 'tool/unterrichtsmaterialien/' %}" target="_blank">
                 Übersicht über Unterrichtsmaterialien
             </a>
         </p>
@@ -88,10 +88,8 @@
           <div class="row">
             {% for class in archived_classes %}
               <div class="col-6 p-2">
-                <a href="{{ class.get_absolute_url }}">
-                  <div class="bg-blue p-2 h-100">
-                    {{ class.name }}
-                  </div>
+                <a class="button w-100 p-2" href="{{ class.get_absolute_url }}">
+                  {{ class.name }}
                 </a>
               </div>
             {% endfor %}

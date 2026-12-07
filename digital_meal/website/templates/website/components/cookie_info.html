@@ -1,6 +1,6 @@
 {% load static cookie_consent_tags %}
 
-<script type="text/javascript" src={% static "cookie_consent/cookiebar.js" %}></script>
+<script src={% static "cookie_consent/cookiebar.js" %}></script>
 
 {% if request|cookie_consent_enabled %}
   {% not_accepted_or_declined_cookie_groups request as cookie_groups %}
@@ -24,7 +24,7 @@
               und zu optimieren.
             </div>
             <div class="col-auto p-1"><button type="button" class="cookie-consent__accept">Alle Cookies akzeptieren</button></div>
-            <div class="col-auto p-1"><button><a href="{{ url_cookies }}" target="_blank">Cookies konfigurieren</a></button></div>
+            <div class="col-auto p-1"><a class="button" href="{{ url_cookies }}" target="_blank">Cookies konfigurieren</a></div>
           {% endif %}
           </div>
         </div>
@@ -61,7 +61,7 @@
 </script>
 
 <template id="show-share-button">
-    <script type="text/javascript">
+    <script>
       document.getElementById('share-button').style.display = 'block';
     </script>
 </template>

@@ -11,7 +11,7 @@ function fadeOut(element, duration = 330) {
 
   // Hide element after transition completes
   setTimeout(() => {
-    element.style.display = 'none';
+    element.hidden = true;
     element.style.transition = '';
     element.style.opacity = '';
   }, duration);
@@ -24,7 +24,7 @@ function copyLinkToClipboard() {
   try {
     navigator.clipboard.writeText(participationLink)
       .then(function () {
-        disclaimer.style.display = 'block';
+        disclaimer.hidden = false;
         setTimeout(function () {
           fadeOut(disclaimer);
         }, 330);
