@@ -169,6 +169,9 @@ a.link-document::before {
     margin-left: -22px;
     margin-top: 5px;
 }
+a.link-document:hover {
+  color: black !important;
+}
 a.darkblue-button:visited {
     color: white !important;
 }

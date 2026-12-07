@@ -88,10 +88,8 @@
           <div class="row">
             {% for class in archived_classes %}
               <div class="col-6 p-2">
-                <a href="{{ class.get_absolute_url }}">
-                  <div class="bg-blue p-2 h-100">
-                    {{ class.name }}
-                  </div>
+                <a class="button w-100 p-2" href="{{ class.get_absolute_url }}">
+                  {{ class.name }}
                 </a>
               </div>
             {% endfor %}
