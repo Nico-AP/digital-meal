@@ -63,7 +63,7 @@ class TestOverviewView(TestCase):
     #     response = self.client.get(self.url)  # noqa: ERA001
     #
     #     self.assertEqual(response.status_code, 302)  # noqa: ERA001
-    #     self.assertRedirects(response, reverse(URLShortcut.DONATION_DDM))  # noqa: ERA001, E501
+    #     self.assertRedirects(response, reverse(URLShortcut.DONATION_DDM))  # noqa: ERA001
 
     def test_not_accessible_to_unauthenticated_user(self):
         response = self.client.get(self.url)

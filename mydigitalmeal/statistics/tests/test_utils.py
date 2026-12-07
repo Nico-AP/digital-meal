@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import pandas as pd
 from django.test import TestCase
@@ -78,7 +78,7 @@ class DataUtilsTests(TestCase):
         date, count = data_utils.get_most_occurring_date(df_dates["date"])
 
         self.assertEqual(count, 2)
-        self.assertEqual(date, datetime.date(2025, 10, 10))
+        self.assertEqual(date, dt.date(2025, 10, 10))
 
     def test_get_most_occurring_date_empty(self):
         data = pd.Series([])
@@ -99,7 +99,7 @@ class DataUtilsTests(TestCase):
         date, count = data_utils.get_most_occurring_date(df_dates["date"])
 
         self.assertEqual(count, 2)
-        self.assertEqual(date, datetime.date(2025, 10, 10))
+        self.assertEqual(date, dt.date(2025, 10, 10))
 
     def test_get_most_occurring_strings(self):
         data = pd.Series(
@@ -138,20 +138,20 @@ class DataUtilsTests(TestCase):
     def test_get_hour_matrix(self):
         data = pd.Series(
             [
-                datetime.datetime(2025, 10, 10, 2, 0, tzinfo=datetime.UTC),
-                datetime.datetime(2025, 10, 10, 3, 0, tzinfo=datetime.UTC),
-                datetime.datetime(2025, 10, 12, 4, 0, tzinfo=datetime.UTC),
+                dt.datetime(2025, 10, 10, 2, 0, tzinfo=dt.UTC),
+                dt.datetime(2025, 10, 10, 3, 0, tzinfo=dt.UTC),
+                dt.datetime(2025, 10, 12, 4, 0, tzinfo=dt.UTC),
             ],
         )
-        min_date = datetime.date(2025, 10, 8)
-        max_date = datetime.date(2025, 10, 11)
+        min_date = dt.date(2025, 10, 8)
+        max_date = dt.date(2025, 10, 11)
 
         result = data_utils.get_date_hour_matrix(data, min_date, max_date)
         self.assertEqual(result.shape, (4, 24))
-        loc_date = datetime.date(2025, 10, 10)
+        loc_date = dt.date(2025, 10, 10)
         self.assertEqual(result.loc[loc_date, 2], 1)
 
-        loc_date = datetime.date(2025, 10, 8)
+        loc_date = dt.date(2025, 10, 8)
         self.assertEqual(result.loc[loc_date, 2], 0)
 
     def test_get_usage_sessions(self):
@@ -194,9 +194,9 @@ class DataUtilsTests(TestCase):
     def test_get_times_between_timestamps(self):
         data = pd.Series(
             [
-                datetime.datetime(2025, 10, 10, 10, 0, 0, tzinfo=datetime.UTC),
-                datetime.datetime(2025, 10, 10, 10, 0, 5, tzinfo=datetime.UTC),
-                datetime.datetime(2025, 10, 10, 10, 1, 0, tzinfo=datetime.UTC),
+                dt.datetime(2025, 10, 10, 10, 0, 0, tzinfo=dt.UTC),
+                dt.datetime(2025, 10, 10, 10, 0, 5, tzinfo=dt.UTC),
+                dt.datetime(2025, 10, 10, 10, 1, 0, tzinfo=dt.UTC),
             ],
         )
         result = data_utils.get_times_between_timestamps(data)
