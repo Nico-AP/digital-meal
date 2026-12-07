@@ -11,6 +11,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from digital_meal.core.ddm_utils import get_response_serializer_context
+
 logger = logging.getLogger(__name__)
 
 
@@ -140,6 +142,7 @@ class Command(BaseCommand):
             start_time__date=ref_datetime.date(),
         )
         cleaning_stats = initialize_cleaning_stats()
+        serializer_contexts = {}
 
         for participant in participants_to_check:
             responses = QuestionnaireResponse.objects.filter(participant=participant)
@@ -153,7 +156,20 @@ class Command(BaseCommand):
                 continue
 
             response = responses.first()
-            serialized_response = ResponseSerializer(response).data
+            if response is None:
+                logger.warning(
+                    "Clean Participant Command: Found no response for participant: %s",
+                    participant.external_id,
+                )
+                continue
+
+            if response.project_id not in serializer_contexts:
+                serializer_contexts[response.project_id] = (
+                    get_response_serializer_context([response.project_id])
+                )
+            serialized_response = ResponseSerializer(
+                response, context=serializer_contexts[response.project_id]
+            ).data
 
             response_data = serialized_response.get("response_data")
             if not response_data:

@@ -13,6 +13,7 @@ from django.db.models.functions import Concat
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from digital_meal.core.ddm_utils import get_response_serializer_context
 from digital_meal.tool.models import BaseModule, Classroom, Teacher
 
 User = get_user_model()
@@ -249,7 +250,10 @@ class ParticipationOverviewView(UserPassesTestMixin, TemplateView):
         relevant_responses = QuestionnaireResponse.objects.filter(
             participant__in=participants
         )
-        response_data = ResponseSerializer(relevant_responses, many=True).data
+        context = get_response_serializer_context({p.project_id for p in participants})
+        response_data = ResponseSerializer(
+            relevant_responses, many=True, context=context
+        ).data
 
         return {
             response["participant"]
