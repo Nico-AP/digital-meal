@@ -47,13 +47,13 @@ The structure of the repository is organized as follows:
 
 - **config/**: Central project configuration, including settings, URLs, and deployment entry points (WSGI/ASGI).
 
-- **digital_meal/**: Contains the main Digital Meal Django application with the following sub-applications and files::
+- **digitalmeal/**: Contains all application code: `education/` (Digital Meal Education), `my_dm/` (My Digital Meal) and `shared/` (modules used by both). Digital Meal Education has the following sub-applications and files:
   - **reports/**: Responsible for generating media usage reports.
   - **tool/**: Provides the admin interface for teachers to register and manage classes.
   - **website/**: Handles public-facing website components, including CMS (Wagtail) integration.
   - **urls.py**: Defines the main URL routes for the sub-applications.
 
-- **templates/**: Contains overrides of base templates from used dependencies (mainly allauth and Django defaults).
+- **digitalmeal/education/templates/**: Contains overrides of base templates from used dependencies (mainly allauth and Django defaults).
 
 - **.env.example**: Example file listing the environmental variables needed for local or production deployment.
 
@@ -109,7 +109,9 @@ uv run python manage.py migrate
 
 ```python
 DAYS_TO_DONATION_DELETION = 180  # Defines the timespan after which donations are deleted if no consent was given.
-ALLOWED_REPORT_DOMAINS = ['some-domain.com']  # Is used to verify the report link domain when sending it via automated emails.
+ALLOWED_REPORT_DOMAINS = [
+    "some-domain.com"
+]  # Is used to verify the report link domain when sending it via automated emails.
 ```
 
 7. **Create a superuser (admin account)**

@@ -1,0 +1,40 @@
+{% load static i18n %}
+
+<div id="footer-container">
+  <div class="container">
+    <div class="row h-100">
+
+      <div class="col-12 col-sm-5 col-md-6 col-lg-8 pb-3 pb-sm-0">
+        <div class="row h-100 pe-sm-3 justify-content-center justify-content-sm-between justify-content-lg-around  align-items-center">
+          <div class="col-12 col-md-6 pb-sm-4 pb-lg-0 pe-3 footer-logo-container">
+            <img src="{% static 'my_dm/img/logos/uzh_logo_white.svg' %}"
+                 alt="Logo Universität Zürich"
+                 class="footer-logo" />
+          </div>
+
+          <div class="col-12 col-md-6 pe-3 footer-logo-container">
+            <img src="{% static 'my_dm/img/logos/muse_rg_white.png' %}"
+                 alt="Logo Media Use and Effects Research Group"
+                 class="footer-logo" />
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-7 col-md-6 col-lg-4 d-flex flex-column justify-content-center">
+
+        <div class="footer-item mdm-text-muted">
+          <a href="{% url 'mdm:infopages:about' %}" target="_blank">
+            {% translate "über Digital Meal" %}
+          </a>
+        </div>
+        <div class="footer-item mdm-text-muted">
+          <a href="#" data-cc="show-preferencesModal">
+            {% translate "Cookie Notice" %}
+          </a>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

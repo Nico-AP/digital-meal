@@ -312,11 +312,11 @@ proxy or editing `/etc/hosts`.
 
 ## CSS / SASS
 
-**`digital_meal/`** uses plain CSS files. No build step is required.
+**`digitalmeal/education/`** uses plain CSS files. No build step is required.
 
-**`mydigitalmeal/`** uses SASS. The SASS source lives in `mydigitalmeal/assets/scss/` (organised using
+**`digitalmeal/my_dm/`** uses SASS. The SASS source lives in `digitalmeal/my_dm/assets/scss/` (organised using
 the [7-1 pattern](https://sass-guidelin.es/#the-7-1-pattern)). The compiled output is committed to the
-repository at `mydigitalmeal/core/static/mydigitalmeal/css/mydigitalmeal.css`.
+repository at `digitalmeal/my_dm/core/static/my_dm/css/mydigitalmeal.css`.
 
 ### During development
 
@@ -382,7 +382,7 @@ uv run coverage report
 Run `uv run coverage html` afterward for a browsable report in `htmlcov/`.
 
 Coverage is configured in `pyproject.toml`:
-- Includes `digital_meal/**`, `shared/**` and `mydigitalmeal/**`.
+- Includes `digitalmeal/**`.
 - Excludes migrations and test files.
 - Fails if coverage drops below 80%.
 
@@ -407,7 +407,7 @@ uv run ruff format .         # format
 ```
 
 Target: Python 3.12. A broad set of rule categories is enabled (style, security, Django-specific, etc.).
-Some rules are selectively ignored for `digital_meal/` and `shared/portability/`.
+Some rules are selectively ignored for `digitalmeal/education/` and `digitalmeal/shared/portability/`.
 
 ### mypy — type checking
 
@@ -521,7 +521,7 @@ and do not require a separate build step.
 
 The setting `DAYS_TO_DONATION_DELETION` (default: 180) controls how many days after submission a
 data donation is deleted if no consent was given. This is enforced via a management command or
-Celery task in `shared.portability`.
+Celery task in `digitalmeal.shared.portability`.
 
 ---
 

@@ -58,7 +58,7 @@ de-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/do
 
 # ==== Coverage ====
 [tool.coverage.run]
-include = ["digital_meal/**", "shared/**", "mydigitalmeal/**"]
+include = ["digitalmeal/**"]
 omit = ["*/migrations/*", "*/tests/*", "*/tests.py"]
 # Needed for "manage.py test --parallel":
 parallel = true
@@ -200,7 +200,7 @@ extend-unsafe-fixes = []
 force-single-line = false
 
 [tool.ruff.lint.per-file-ignores]
-"digital_meal/*" = [
+"digitalmeal/education/*" = [
     "A",
     "COM",
     "C4",
@@ -236,7 +236,7 @@ force-single-line = false
     "PERF",
     "RUF",
 ]
-"shared/portability/*" = [
+"digitalmeal/shared/portability/*" = [
     "A",
     "COM",
     "C4",

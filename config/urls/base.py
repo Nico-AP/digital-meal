@@ -9,7 +9,7 @@ base_urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
     path("ckeditor5/", include("django_ckeditor_5.urls")),
-    path("portability/", include("shared.portability.urls")),
+    path("portability/", include("digitalmeal.shared.portability.urls")),
 ]
 
 debug_patterns = []
