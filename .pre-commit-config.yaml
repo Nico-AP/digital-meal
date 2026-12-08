@@ -1,5 +1,6 @@
 exclude: '^docs/|/migrations/|devcontainer.json'
 default_stages: [pre-commit]
+default_install_hook_types: [pre-commit, pre-push]
 minimum_pre_commit_version: "3.2.0"
 
 default_language_version:
@@ -46,6 +47,15 @@ repos:
           bash -c 'tmp=$(mktemp) && trap "rm -f $tmp" EXIT &&
           uv export --frozen --no-dev --group prod --no-emit-project --no-hashes -o "$tmp" > /dev/null &&
           uvx pip-audit --disable-pip --no-deps -r "$tmp"'
+
+      # Run the test suite before every push
+      - id: django-tests
+        name: django tests
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
+        language: system
+        entry: uv run python manage.py test --parallel
 
   # Run the Ruff linter.
   - repo: https://github.com/astral-sh/ruff-pre-commit

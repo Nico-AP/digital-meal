@@ -65,7 +65,7 @@ print emails to the console.
 ### 4. Install pre-commit hooks
 
 ```bash
-uv run pre-commit install --hook-type pre-commit --hook-type pre-push
+uv run pre-commit install  # installs types configured in .pre-commit-config.yaml
 ```
 
 ### 5. Apply database migrations
@@ -441,6 +441,8 @@ Installed hooks:
 - **uv-lock**: checks that `uv.lock` is up to date with `pyproject.toml`.
 - **pip-audit**: scans the locked runtime + `prod` dependencies for known vulnerabilities
   (runs on push when `pyproject.toml` or `uv.lock` change).
+- **django-tests**: runs the full test suite with `--parallel` (runs on every push, about 20 s).
+  Coverage is only enforced in CI. Skip once with `git push --no-verify`.
 
 ---
 
