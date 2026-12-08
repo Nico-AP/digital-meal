@@ -39,7 +39,6 @@ dev = [
     "djlint==1.54.5",  # https://github.com/Riverside-Healthcare/djLint
     "pre-commit==4.7.0",  # https://github.com/pre-commit/pre-commit
     "django-debug-toolbar==7.1.1",  # https://github.com/jazzband/django-debug-toolbar
-    "django-coverage-plugin==3.2.2",  # https://github.com/nedbat/django_coverage_plugin
     "django-browser-reload==1.21.0",  # https://github.com/adamchainz/django-browser-reload
     "django-watchfiles==1.4.0",  # https://github.com/adamchainz/django-watchfiles
     "tblib==3.2.2",  # https://github.com/ionelmc/python-tblib
@@ -59,9 +58,11 @@ de-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/do
 
 # ==== Coverage ====
 [tool.coverage.run]
-include = ["digital_meal/**", "shared/**"]
-omit = ["*/migrations/*", "*/tests/*"]
-plugins = ["django_coverage_plugin"]
+include = ["digital_meal/**", "shared/**", "mydigitalmeal/**"]
+omit = ["*/migrations/*", "*/tests/*", "*/tests.py"]
+# Needed for "manage.py test --parallel":
+parallel = true
+concurrency = ["multiprocessing"]
 
 [tool.coverage.report]
 exclude_lines = [

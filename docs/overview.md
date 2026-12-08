@@ -69,7 +69,7 @@ Settings are split into a base module and environment-specific overrides that im
 - `settings/local.py` – Development overrides: `DEBUG=True`, SQLite database, console email
   backend, `CELERY_TASK_ALWAYS_EAGER=True` (tasks run synchronously — no worker needed), and
   relaxed DDM email domain check (`.ch` instead of `.uzh.ch`).
-- `settings/production.py` – Production overrides: `DEBUG=False`, MySQL database, full HTTPS
+- `settings/production.py` – Production overrides: `DEBUG=False`, MariaDB database (via Django's MySQL backend), full HTTPS
   enforcement (HSTS, `SECURE_SSL_REDIRECT`, secure cookies), and `X-Real-IP` header trust for
   reverse-proxy deployments.
 - `settings/ci.py` – CI/CD environment settings.

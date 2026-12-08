@@ -7,7 +7,7 @@
 | uv            | 0.12+           | Manages Python 3.12 and all Python dependencies     |
 | Node.js + npm | any current LTS | Required only for My Digital Meal CSS compilation   |
 | Redis         | 7+              | Required for Celery; `redis-server` must be running |
-| MySQL         | 8+              | Production only; SQLite is used locally             |
+| MariaDB       | 10.11           | Production and CI only; SQLite is used locally      |
 | Git           | any             | Pre-commit hooks are used                           |
 
 ---
@@ -65,7 +65,7 @@ print emails to the console.
 ### 4. Install pre-commit hooks
 
 ```bash
-uv run pre-commit install --hook-type pre-commit --hook-type pre-push
+uv run pre-commit install  # installs types configured in .pre-commit-config.yaml
 ```
 
 ### 5. Apply database migrations
@@ -371,17 +371,22 @@ uv run python manage.py test --parallel
 Parallel runs need `tblib` (part of the `dev` group) to report failing tests with their
 tracebacks. Without it, the first failure aborts the run with no usable feedback.
 
-Or with coverage:
+Or with coverage (works with and without `--parallel`):
 
 ```bash
-uv run coverage run manage.py test
+uv run coverage run manage.py test --parallel
+uv run coverage combine  # merges files written in parallel into .coverage
 uv run coverage report
 ```
 
+Run `uv run coverage html` afterward for a browsable report in `htmlcov/`.
+
 Coverage is configured in `pyproject.toml`:
-- Includes `digital_meal/**` and `shared/**`.
+- Includes `digital_meal/**`, `shared/**` and `mydigitalmeal/**`.
 - Excludes migrations and test files.
 - Fails if coverage drops below 80%.
+
+CI runs the same commands and writes the report as a table to the run summary.
 
 ### Test settings
 
@@ -436,6 +441,8 @@ Installed hooks:
 - **uv-lock**: checks that `uv.lock` is up to date with `pyproject.toml`.
 - **pip-audit**: scans the locked runtime + `prod` dependencies for known vulnerabilities
   (runs on push when `pyproject.toml` or `uv.lock` change).
+- **django-tests**: runs the full test suite with `--parallel` (runs on every push, about 20 s).
+  Coverage is only enforced in CI. Skip once with `git push --no-verify`.
 
 ---
 
@@ -483,7 +490,7 @@ Use `config.settings.production` (`DJANGO_SETTINGS_MODULE=config.settings.produc
 
 Key differences from local:
 - `DEBUG = False`
-- MySQL database (configure `DJANGO_DB_*` env vars).
+- MariaDB 10.11 database (configure `DJANGO_DB_*` env vars).
 - HTTPS enforced: `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, secure cookies.
 - `ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "X-Real-IP"` for reverse proxy IP trust.
 - `X_FRAME_OPTIONS = "DENY"`.
