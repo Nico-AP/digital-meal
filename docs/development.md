@@ -7,7 +7,7 @@
 | uv            | 0.12+           | Manages Python 3.12 and all Python dependencies     |
 | Node.js + npm | any current LTS | Required only for My Digital Meal CSS compilation   |
 | Redis         | 7+              | Required for Celery; `redis-server` must be running |
-| MySQL         | 8+              | Production only; SQLite is used locally             |
+| MariaDB       | 10.11           | Production and CI only; SQLite is used locally      |
 | Git           | any             | Pre-commit hooks are used                           |
 
 ---
@@ -490,7 +490,7 @@ Use `config.settings.production` (`DJANGO_SETTINGS_MODULE=config.settings.produc
 
 Key differences from local:
 - `DEBUG = False`
-- MySQL database (configure `DJANGO_DB_*` env vars).
+- MariaDB 10.11 database (configure `DJANGO_DB_*` env vars).
 - HTTPS enforced: `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, secure cookies.
 - `ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "X-Real-IP"` for reverse proxy IP trust.
 - `X_FRAME_OPTIONS = "DENY"`.

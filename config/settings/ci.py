@@ -25,7 +25,12 @@ SECURE_PROXY_SSL_HEADER = None
 ALLAUTH_TRUSTED_CLIENT_IP_HEADER = None
 ACCOUNT_RATE_LIMITS = {}  # disable all rate limits in CI
 
-DATABASES["default"]["OPTIONS"] = {"init_command": "SET sql_mode='STRICT_TRANS_TABLES'"}
+DATABASES["default"]["OPTIONS"]["init_command"] = "SET sql_mode='STRICT_TRANS_TABLES'"
+# Create the test database with the same charset and collation as production.
+DATABASES["default"]["TEST"] = {
+    "CHARSET": DATABASES["default"]["OPTIONS"]["charset"],
+    "COLLATION": DATABASES["default"]["OPTIONS"]["collation"],
+}
 
 # Speed up password hashing in tests
 PASSWORD_HASHERS = [

@@ -24,7 +24,6 @@ jobs:
     env:
       DJANGO_SETTINGS_MODULE: config.settings.ci
       DJANGO_SECRET: ci-mock-secret-key
-      DJANGO_DB_ENGINE: django.db.backends.mysql
       DJANGO_DB_HOST: 127.0.0.1
       DJANGO_DB_NAME: test_db
       DJANGO_DB_USER: mariadb
@@ -42,7 +41,7 @@ jobs:
 
     services:
       mariadb:
-        image: mariadb:10
+        image: mariadb:10.11  # Same minor version as production (LTS)
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: test_db
