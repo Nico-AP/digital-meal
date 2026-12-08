@@ -371,17 +371,22 @@ uv run python manage.py test --parallel
 Parallel runs need `tblib` (part of the `dev` group) to report failing tests with their
 tracebacks. Without it, the first failure aborts the run with no usable feedback.
 
-Or with coverage:
+Or with coverage (works with and without `--parallel`):
 
 ```bash
-uv run coverage run manage.py test
+uv run coverage run manage.py test --parallel
+uv run coverage combine  # merges files written in parallel into .coverage
 uv run coverage report
 ```
 
+Run `uv run coverage html` afterward for a browsable report in `htmlcov/`.
+
 Coverage is configured in `pyproject.toml`:
-- Includes `digital_meal/**` and `shared/**`.
+- Includes `digital_meal/**`, `shared/**` and `mydigitalmeal/**`.
 - Excludes migrations and test files.
 - Fails if coverage drops below 80%.
+
+CI runs the same commands and writes the report as a table to the run summary.
 
 ### Test settings
 

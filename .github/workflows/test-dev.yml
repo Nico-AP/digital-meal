@@ -85,8 +85,16 @@ jobs:
       - name: Check for missing migrations
         run: uv run python manage.py makemigrations --check --dry-run --noinput
 
-      - name: Run tests
-        run: uv run python manage.py test --parallel
+      - name: Run tests with coverage
+        run: uv run coverage run manage.py test --parallel
+
+      # Writes the report as a table to the run summary. Fails if total coverage
+      # is below fail_under (pyproject.toml).
+      - name: Coverage report
+        run: |
+          uv run coverage combine
+          uv run coverage report --format=markdown --sort=cover >> "$GITHUB_STEP_SUMMARY"
+          uv run coverage report
 
 #      - name: Run security check
 #        run: |
