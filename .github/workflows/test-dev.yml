@@ -13,12 +13,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The workflow only needs to read the repository.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       DJANGO_SETTINGS_MODULE: config.settings.ci
-      DJANGO_SECRET: ${{ secrets.SECRET_KEY }}
+      DJANGO_SECRET: ci-mock-secret-key
       DJANGO_DB_ENGINE: django.db.backends.mysql
       DJANGO_DB_HOST: 127.0.0.1
       DJANGO_DB_NAME: test_db
@@ -64,9 +69,10 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --group prod
 
-      - name: Run linting (ruff and djlint)
+      - name: Run linting (ruff check, ruff format and djlint)
         run: |
           uv run ruff check ./digital_meal ./shared ./mydigitalmeal
+          uv run ruff format --check ./digital_meal ./shared ./mydigitalmeal
           uv run djlint ./digital_meal ./shared ./mydigitalmeal
 
       - name: Grant database privileges
@@ -76,6 +82,9 @@ jobs:
       - name: Run collectstatic
         run: uv run python manage.py collectstatic --noinput
 
+      - name: Check for missing migrations
+        run: uv run python manage.py makemigrations --check --dry-run --noinput
+
       - name: Run tests
         run: uv run python manage.py test --parallel
 
@@ -83,22 +92,3 @@ jobs:
 #        run: |
 #          uv export --frozen --no-dev --group prod --no-emit-project --no-hashes -o audit-requirements.txt
 #          uvx pip-audit --disable-pip --no-deps -r audit-requirements.txt
-
-      - name: Check for missing migrations
-        run: |
-          uv run python manage.py makemigrations --check --dry-run --noinput \
-            mydigitalmeal \
-            mydigitalmeal_core \
-            mydigitalmeal_reports \
-            mydigitalmeal_statistics \
-            mydigitalmeal_userflow \
-            mydigitalmeal_datadonation \
-            mydigitalmeal_profiles \
-            mydigitalmeal_questionnaire \
-            mydigitalmeal_infopages \
-            core \
-            reports \
-            tool \
-            website \
-            dashboard \
-            portability
