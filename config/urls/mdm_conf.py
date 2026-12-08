@@ -15,8 +15,8 @@ Wagtail pages need to be served on the MDM subdomain.
 from django.conf import settings
 
 from config.urls.base import base_urlpatterns
-from shared.routing.constants import MDMRoutingModes
-from shared.routing.urls import get_mdm_urlpatterns
+from digitalmeal.shared.routing.constants import MDMRoutingModes
+from digitalmeal.shared.routing.urls import get_mdm_urlpatterns
 
 if settings.MDM_ROUTING_MODE == MDMRoutingModes.URL_PREFIX:
     mdm_prefix = settings.MDM_URL_PREFIX
@@ -25,7 +25,7 @@ else:
 
 urlpatterns = list(base_urlpatterns) + get_mdm_urlpatterns(mdm_prefix)
 
-handler400 = "shared.views.custom_400"
-handler403 = "shared.views.custom_403"
-handler404 = "shared.views.custom_404"
-handler500 = "shared.views.custom_500"
+handler400 = "digitalmeal.shared.views.custom_400"
+handler403 = "digitalmeal.shared.views.custom_403"
+handler404 = "digitalmeal.shared.views.custom_404"
+handler500 = "digitalmeal.shared.views.custom_500"

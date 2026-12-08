@@ -70,9 +70,9 @@ jobs:
 
       - name: Run linting (ruff check, ruff format and djlint)
         run: |
-          uv run ruff check ./digital_meal ./shared ./mydigitalmeal
-          uv run ruff format --check ./digital_meal ./shared ./mydigitalmeal
-          uv run djlint ./digital_meal ./shared ./mydigitalmeal
+          uv run ruff check ./digitalmeal
+          uv run ruff format --check ./digitalmeal
+          uv run djlint ./digitalmeal
 
       - name: Grant database privileges
         run: |

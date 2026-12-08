@@ -1,0 +1,21 @@
+{% extends "my_dm/base.html" %}
+
+{% block extra_head %}
+  {% include "my_dm/partials/_meta_private.html" %}
+{% endblock extra_head %}
+
+{% block messages %}
+{% endblock messages %}
+
+{% block main %}
+
+  {% block navbar_top %}
+    {% include "userflow/partials/header_small.html" %}
+  {% endblock navbar_top %}
+
+  {% block content %}{% endblock content %}
+
+  {% block footer %}
+    {% include "userflow/partials/footer.html" %}
+  {% endblock footer %}
+{% endblock main %}

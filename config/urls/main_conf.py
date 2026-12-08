@@ -23,11 +23,11 @@ from django.urls import include, path
 
 from config.urls.base import base_urlpatterns
 from config.urls.ddm_integration import ddm_auth_stubs
-from shared.routing.urls import get_mdm_urlpatterns
+from digitalmeal.shared.routing.urls import get_mdm_urlpatterns
 
 urlpatterns = [
     *base_urlpatterns,
-    path("", include("digital_meal.core.urls")),
+    path("", include("digitalmeal.education.core.urls")),
     *get_mdm_urlpatterns(settings.MDM_URL_PREFIX),  # always includes a prefix here
     *ddm_auth_stubs,
     path("cms/", include("wagtail.admin.urls")),
@@ -36,7 +36,7 @@ urlpatterns = [
 ]
 
 
-handler400 = "shared.views.custom_400"
-handler403 = "shared.views.custom_403"
-handler404 = "shared.views.custom_404"
-handler500 = "shared.views.custom_500"
+handler400 = "digitalmeal.shared.views.custom_400"
+handler403 = "digitalmeal.shared.views.custom_403"
+handler404 = "digitalmeal.shared.views.custom_404"
+handler500 = "digitalmeal.shared.views.custom_500"

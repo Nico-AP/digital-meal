@@ -43,30 +43,30 @@ DJANGO_THIRD_PARTY = [
 ]
 
 DIGITAL_MEAL_EDUCATION_APPS = [
-    "digital_meal.core",
-    "digital_meal.tool",
-    "digital_meal.website",
-    "digital_meal.reports",
-    "digital_meal.dashboard",
+    "digitalmeal.education.core",
+    "digitalmeal.education.tool",
+    "digitalmeal.education.website",
+    "digitalmeal.education.reports",
+    "digitalmeal.education.dashboard",
     "qr_code",
 ]
 
 MY_DIGITAL_MEAL_APPS = [
-    "mydigitalmeal",
-    "mydigitalmeal.core",
-    "mydigitalmeal.reports",
-    "mydigitalmeal.statistics",
-    "mydigitalmeal.userflow",
-    "mydigitalmeal.datadonation",
-    "mydigitalmeal.profiles",
-    "mydigitalmeal.questionnaire",
-    "mydigitalmeal.infopages",
-    "mydigitalmeal.studies",
+    "digitalmeal.my_dm",
+    "digitalmeal.my_dm.core",
+    "digitalmeal.my_dm.reports",
+    "digitalmeal.my_dm.statistics",
+    "digitalmeal.my_dm.userflow",
+    "digitalmeal.my_dm.datadonation",
+    "digitalmeal.my_dm.profiles",
+    "digitalmeal.my_dm.questionnaire",
+    "digitalmeal.my_dm.infopages",
+    "digitalmeal.my_dm.studies",
 ]
 
 SHARED_APPS = [
-    "shared.portability",
-    "shared.routing",
+    "digitalmeal.shared.portability",
+    "digitalmeal.shared.routing",
 ]
 
 DDM_APPS = [
@@ -114,7 +114,7 @@ INSTALLED_APPS = (
 )
 
 MIDDLEWARE = [
-    "shared.routing.middleware.SubdomainRoutingMiddleware",
+    "digitalmeal.shared.routing.middleware.SubdomainRoutingMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -124,9 +124,9 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "wagtail.contrib.redirects.middleware.RedirectMiddleware",
-    "shared.routing.allauth_integration.middleware.SubdomainAuthMiddleware",
+    "digitalmeal.shared.routing.allauth_integration.middleware.SubdomainAuthMiddleware",
     "allauth.account.middleware.AccountMiddleware",
-    "digital_meal.website.middleware.RestrictDDMMiddleware",
+    "digitalmeal.education.website.middleware.RestrictDDMMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
 ]
 
@@ -136,7 +136,7 @@ TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [
-            "digital_meal/templates",
+            "digitalmeal/education/templates",
         ],
         "APP_DIRS": True,
         "OPTIONS": {
@@ -199,7 +199,7 @@ LOGIN_REDIRECT_URL = "/tool/"
 LOGOUT_REDIRECT_URL = "/"
 
 
-# ROUTING CONFIGURATION (shared.routing)
+# ROUTING CONFIGURATION (digitalmeal.shared.routing)
 # ------------------------------------------------------------------------------
 MDM_ROUTING_MODE = env.str("MDM_ROUTING_MODE", "URL_PREFIX")
 # either "SUBDOMAIN" or "URL_PREFIX"
@@ -224,7 +224,9 @@ MDM_DDM_TIKTOK_WH_BP_NAME = env.str("MDM_DDM_TIKTOK_WH_BP_NAME", "watched_videos
 
 # DANGO-ALLAUTH
 # ------------------------------------------------------------------------------
-ACCOUNT_ADAPTER = "shared.routing.allauth_integration.adapters.SubdomainAccountAdapter"
+ACCOUNT_ADAPTER = (
+    "digitalmeal.shared.routing.allauth_integration.adapters.SubdomainAccountAdapter"
+)
 ACCOUNT_ALLOW_REGISTRATION = env.bool("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True)
 
 ACCOUNT_LOGIN_METHODS = {"email"}
@@ -240,7 +242,7 @@ ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_EMAIL_SUBJECT_PREFIX = "Digital Meal | "
 
-ACCOUNT_FORMS = {"signup": "digital_meal.tool.forms.SimpleSignupForm"}
+ACCOUNT_FORMS = {"signup": "digitalmeal.education.tool.forms.SimpleSignupForm"}
 
 ACCOUNT_PREVENT_ENUMERATION = True
 ACCOUNT_SIGNUP_BY_CODE_ENABLED = True
@@ -416,7 +418,7 @@ LOGGING = {
         },
         "simple": {"format": "%(levelname)s %(message)s"},
         "json": {
-            "()": "digital_meal.core.logging_utils.JsonFormatter",
+            "()": "digitalmeal.education.core.logging_utils.JsonFormatter",
         },
     },
     "filters": {
@@ -504,17 +506,17 @@ LOGGING = {
             "propagate": False,
             "level": "WARNING",
         },
-        "digital_meal": {
+        "digitalmeal.education": {
             "handlers": ["file", "error_file", "mail_admins", "console"],
             "propagate": False,
             "level": "INFO",
         },
-        "shared.portability": {
+        "digitalmeal.shared.portability": {
             "handlers": ["portability_file", "error_file", "mail_admins", "console"],
             "propagate": False,
             "level": "INFO",
         },
-        "mydigitalmeal": {
+        "digitalmeal.my_dm": {
             "handlers": ["mdm_file", "error_file", "console"],
             "propagate": False,
             "level": "INFO",
@@ -526,5 +528,5 @@ LOGGING = {
 # LOGGING
 # ------------------------------------------------------------------------------
 
-# Projects accessible through the mydigitalmeal.studies application.
+# Projects accessible through the digitalmeal.my_dm.studies application.
 REGISTERED_STUDY_PROJECTS = env.str("REGISTERED_STUDY_PROJECTS", default="").split()

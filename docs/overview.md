@@ -4,13 +4,13 @@
 
 Digital Meal is an overarching project combining the following subprojects:
 
-1. **Digital Meal Education:** a web-based learning and teaching tool designed to be used by teachers/educators to foster media literacy among students; `digital_meal` in this repository
-2. **My Digital Meal:** a web-based media use exploration tool designed to be used by the general public to gain insights into their TikTok use; `mydigitalmeal` in this repository
+1. **Digital Meal Education:** a web-based learning and teaching tool designed to be used by teachers/educators to foster media literacy among students; `digitalmeal/education` in this repository
+2. **My Digital Meal:** a web-based media use exploration tool designed to be used by the general public to gain insights into their TikTok use; `digitalmeal/my_dm` in this repository
 3. **Digital Meal Panel Study:** a panel study focusing on digital media use; currently not part of this repository
 
 This repository covers the implementation of the Digital Meal Education and My Digital Meal Apps, which share a single 
 Django project (`config/`), database, and user model. However, they are their own isolated applications and are 
-logically separated through URL namespacing and, optionally, subdomain-level isolation. See the `shared/routing` module for
+logically separated through URL namespacing and, optionally, subdomain-level isolation. See the `digitalmeal/shared/routing` module for
 the mechanics.
 
 ---
@@ -20,31 +20,32 @@ the mechanics.
 ```
 DigitalMeal/
 ├── config/                  # Django project configuration
-├── digital_meal/            # Digital Meal Education application
-│   ├── core/                # App bootstrap and logging utilities
-│   ├── dashboard/           # Admin Dashboard
-│   ├── reports/             # Media usage report generation
-│   ├── tool/                # Teacher registration and class management
-│   └── website/             # Public website and Wagtail CMS
-├── mydigitalmeal/           # My Digital Meal application
-│   ├── core/                # App bootstrap and static file entry point
-│   ├── userflow/            # App navigation flow
-│   ├── profiles/            # App authentication
-│   ├── questionnaire/       # Survey collection
-│   ├── datadonation/        # Platform data download and portability
-│   ├── studies/             # External-survey-driven study flow
-│   ├── reports/             # Usage reports
-│   ├── statistics/          # Aggregated statistics (Celery tasks)
-│   ├── infopages/           # Static informational pages
-│   └── assets/scss/         # SASS source files (compiled to CSS)
-├── shared/                  # Reusable modules used by both applications
-│   ├── routing/             # Multi-context URL and auth routing
-│   └── portability/         # TikTok OAuth and data takeout handling
+├── digitalmeal/             # All application code
+│   ├── education/           # Digital Meal Education application
+│   │   ├── core/            # App bootstrap and logging utilities
+│   │   ├── dashboard/       # Admin Dashboard
+│   │   ├── reports/         # Media usage report generation
+│   │   ├── templates/       # Template overrides (allauth, Django defaults) and error pages
+│   │   ├── tool/            # Teacher registration and class management
+│   │   └── website/         # Public website and Wagtail CMS
+│   ├── my_dm/               # My Digital Meal application
+│   │   ├── core/            # App bootstrap and static file entry point
+│   │   ├── userflow/        # App navigation flow
+│   │   ├── profiles/        # App authentication
+│   │   ├── questionnaire/   # Survey collection
+│   │   ├── datadonation/    # Platform data download and portability
+│   │   ├── studies/         # External-survey-driven study flow
+│   │   ├── reports/         # Usage reports
+│   │   ├── statistics/      # Aggregated statistics (Celery tasks)
+│   │   ├── infopages/       # Static informational pages
+│   │   └── assets/scss/     # SASS source files (compiled to CSS)
+│   └── shared/              # Reusable modules used by both applications
+│       ├── routing/         # Multi-context URL and auth routing
+│       └── portability/     # TikTok OAuth and data takeout handling
 ├── docs/                    # Project documentation (this directory)
 ├── locale/                  # Internationalisation (German)
 ├── logs/                    # Application log files (auto-created)
 ├── media/                   # User-uploaded files
-├── templates/               # Base template overrides (allauth, Django defaults)
 ├── pyproject.toml           # Python dependencies (managed with uv) and tool config
 ├── uv.lock                  # Locked dependency versions
 └── .sass/                   # Node project for SASS compilation
@@ -79,7 +80,7 @@ Settings are split into a base module and environment-specific overrides that im
 `urls.py` is the root URL configuration. It composes URL patterns from all sub-applications:
 
 - Core Digital Meal Education routes (`/tool/`, `/reports/`, `/dashboard/`, `/`).
-- My Digital Meal routes, dynamically mounted by `shared.routing.urls.get_mdm_urlpatterns()`
+- My Digital Meal routes, dynamically mounted by `digitalmeal.shared.routing.urls.get_mdm_urlpatterns()`
   either under a path prefix (e.g. `/my/`) or at the root of a subdomain, depending on
   `MDM_ROUTING_MODE`.
 - DDM participation, projects, questionnaire, and API routes.
@@ -95,7 +96,7 @@ Settings are split into a base module and environment-specific overrides that im
 ---
 
 
-## Digital Meal Education (`digital_meal/`)
+## Digital Meal Education (`digitalmeal/education/`)
 
 ### Overview
 
@@ -116,11 +117,11 @@ Entry points:
 
 ### App Components
 
-#### `digital_meal/core/`
+#### `digitalmeal/education/core/`
 
 App bootstrap and shared utilities. Provides a custom `JsonFormatter` for structured logging.
 
-#### `digital_meal/tool/`
+#### `digitalmeal/education/tool/`
 
 Teacher registration and class management.
 
@@ -129,19 +130,19 @@ Teacher registration and class management.
 - Views and forms for teacher signup and class administration.
 - The teacher-facing admin interface lives under `/tool/`.
 
-#### `digital_meal/dashboard/`
+#### `digitalmeal/education/dashboard/`
 
 Admin dashboard: providing Django admins/superusers with an overview of participation statistics
 Entry point: `/dashboard/`
 
-#### `digital_meal/reports/`
+#### `digitalmeal/education/reports/`
 
 Generates personalised media usage reports for classes and students. Supports TikTok and YouTube data. Entry point: `/reports/`.
 
 - Report logic is split by platform: `views/tiktok.py`, `views/youtube.py`.
 - Utilities in `utils/` handle data parsing and visualisation (uses `pandas`, `bokeh`, `wordcloud`, `spacy`).
 
-#### `digital_meal/website/`
+#### `digitalmeal/education/website/`
 
 Public-facing website with Wagtail CMS integration.
 
@@ -152,7 +153,7 @@ Public-facing website with Wagtail CMS integration.
 ---
 
 
-## My Digital Meal (`mydigitalmeal/`)
+## My Digital Meal (`digitalmeal/my_dm/`)
 
 ### Overview
 
@@ -168,17 +169,17 @@ The application:
 
 ### App Components
 
-#### `mydigitalmeal/core/`
+#### `digitalmeal/my_dm/core/`
 
 App bootstrap and static file entry point. The compiled CSS for My Digital Meal is served from
-`mydigitalmeal/core/static/mydigitalmeal/css/mydigitalmeal.css`.
+`digitalmeal/my_dm/core/static/my_dm/css/mydigitalmeal.css`.
 
-#### `mydigitalmeal/userflow/`
+#### `digitalmeal/my_dm/userflow/`
 
 Orchestrates the user journey through the application: landing page, overview, navigation between
 steps, and shortcut URL constants (`constants.py`).
 
-#### `mydigitalmeal/profiles/`
+#### `digitalmeal/my_dm/profiles/`
 
 User authentication via django-allauth.
 
@@ -187,19 +188,19 @@ User authentication via django-allauth.
 - My Digital Meal uses different allauth settings than Digital Meal Education (no email verification,
   code-based signup); see `ALLAUTH_MDM` in `config/settings/base.py`.
 
-#### `mydigitalmeal/questionnaire/`
+#### `digitalmeal/my_dm/questionnaire/`
 
 Displays and handles submission of DDM questionnaires embedded in the user flow.
 
-#### `mydigitalmeal/datadonation/`
+#### `digitalmeal/my_dm/datadonation/`
 
 Manages the data portability workflow.
 
 - Guides users through authorising TikTok data access or uploading a data takeout file.
 - Displays status messages while awaiting a data download (`portability/await_partials/`).
-- Interacts with `shared.portability` for the OAuth and download logic.
+- Interacts with `digitalmeal.shared.portability` for the OAuth and download logic.
 
-#### `mydigitalmeal/studies/`
+#### `digitalmeal/my_dm/studies/`
 
 Parallel entry path for participants arriving from an external survey tool
 (e.g. Qualtrics, LimeSurvey).
@@ -215,35 +216,35 @@ Parallel entry path for participants arriving from an external survey tool
 - See [Connecting an external survey](development.md#connecting-an-external-survey-to-a-study)
   for the operator-facing walkthrough.
 
-#### `mydigitalmeal/reports/`
+#### `digitalmeal/my_dm/reports/`
 
-User-facing view of their personalised usage report. Distinct from `digital_meal/reports/`,
+User-facing view of their personalised usage report. Distinct from `digitalmeal/education/reports/`,
 which is the teacher/admin-facing report generator.
 
-#### `mydigitalmeal/statistics/`
+#### `digitalmeal/my_dm/statistics/`
 
 Computes and stores aggregated, anonymised statistics.
 Computation is handled asynchronously via Celery tasks.
 
-#### `mydigitalmeal/infopages/`
+#### `digitalmeal/my_dm/infopages/`
 
 Static informational pages shown to users (e.g., privacy notice, about pages).
 
-#### `mydigitalmeal/assets/scss/`
+#### `digitalmeal/my_dm/assets/scss/`
 
 SASS source files for all My Digital Meal styles, organised using the
 [7-1 pattern](https://sass-guidelin.es/#the-7-1-pattern):
 `abstracts/`, `base/`, `components/`, `layout/`, `pages/`, `themes/`, `utilities/`.
 
-The compiled output is `mydigitalmeal/core/static/mydigitalmeal/css/mydigitalmeal.css`.
+The compiled output is `digitalmeal/my_dm/core/static/my_dm/css/mydigitalmeal.css`.
 See [CSS / SASS](#css--sass) in the development guide for build instructions.
 
 ---
 
 
-### Shared Modules (`shared/`)
+### Shared Modules (`digitalmeal/shared/`)
 
-#### `shared/routing/`
+#### `digitalmeal/shared/routing/`
 
 Handles the multi-context serving of Digital Meal and My Digital Meal from a single Django project.
 
@@ -267,7 +268,7 @@ Key components:
   - `sessions.py` – Cross-context session handling.
   - `settings.py` – Per-context allauth setting overrides (see `ALLAUTH_MDM` in `base.py`).
 
-#### `shared/portability/`
+#### `digitalmeal/shared/portability/`
 
 TikTok Portability API integration and data takeout handling.
 
@@ -278,9 +279,9 @@ TikTok Portability API integration and data takeout handling.
 
 ---
 
-### `templates/`
+### `digitalmeal/education/templates/`
 
-Top-level template directory. Contains overrides of base templates from third-party dependencies
+Project-wide template directory (`TEMPLATES["DIRS"]`). Contains overrides of base templates from third-party dependencies
 (primarily django-allauth and Django's own defaults). App-specific templates live inside each app's
 own `templates/` subdirectory.
 
@@ -293,10 +294,10 @@ own `templates/` subdirectory.
 /admin/                                 Django admin
 /accounts/                              django-allauth authentication
 /ckeditor5/                             CKEditor 5 file upload API
-/reports/                               digital_meal.reports (usage reports)
-/tool/                                  digital_meal.tool (teacher management)
-/dashboard/                             digital_meal.dashboard (teacher dashboard)
-/portability/                           shared.portability (TikTok OAuth callbacks)
+/reports/                               digitalmeal.education.reports (usage reports)
+/tool/                                  digitalmeal.education.tool (teacher management)
+/dashboard/                             digitalmeal.education.dashboard (teacher dashboard)
+/portability/                           digitalmeal.shared.portability (TikTok OAuth callbacks)
 /teilnahme/<slug>/                      ddm.participation (DDM study participation)
 /ddm/projects/                          ddm.projects (DDM project management)
 /ddm/projects/<slug>/questionnaire/     ddm.questionnaire
@@ -306,10 +307,10 @@ own `templates/` subdirectory.
 /ddm-api/                               ddm REST API
 /cms/                                   Wagtail admin
 /documents/                             Wagtail documents
-/my/                                    mydigitalmeal (URL_PREFIX mode) or root of my.site.com (SUBDOMAIN mode)
-/my/study/enroll/                       mydigitalmeal.studies entry point (external surveys link here)
-/my/study/{dl-ul,connect,...}             mydigitalmeal.studies donation / questionnaire / debriefing / report flow
-/                                       digital_meal.website / Wagtail pages (catch-all)
+/my/                                    digitalmeal.my_dm (URL_PREFIX mode) or root of my.site.com (SUBDOMAIN mode)
+/my/study/enroll/                       digitalmeal.my_dm.studies entry point (external surveys link here)
+/my/study/{dl-ul,connect,...}             digitalmeal.my_dm.studies donation / questionnaire / debriefing / report flow
+/                                       digitalmeal.education.website / Wagtail pages (catch-all)
 ```
 
 ---

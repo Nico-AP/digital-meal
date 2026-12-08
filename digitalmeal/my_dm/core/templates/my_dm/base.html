@@ -1,0 +1,57 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {# Required meta tags #}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+  {# Basic SEO Tags #}
+  <title>{% block page_title %}My Digital Meal{% endblock page_title %}</title>
+  <meta name="author" content="Digital Meal" />
+
+  {% block extra_head %}{% endblock extra_head %}
+
+  {# Favicon #}
+  <link rel="icon" href="{% static 'my_dm/img/favicons/mdm_favicon.svg' %}" type="image/svg+xml" />
+  <link rel="icon" href="{% static 'my_dm/img/favicons/mdm_favicon_512x512.png' %}"  type="image/png" sizes="512x512" />
+  <link rel="icon" href="{% static 'my_dm/img/favicons/mdm_favicon_192x192.png' %}"  type="image/png" sizes="192x192" />
+  <link rel="icon" href="{% static 'my_dm/img/favicons/mdm_favicon_32x32.png' %}"  type="image/png" sizes="32x32" />
+
+  {# CSS #}
+  {% block css %}
+    <link rel="stylesheet" href="{% static 'my_dm/css/mydigitalmeal.css' %}" />
+  {% endblock css %}
+
+  {% block extra_css %}{% endblock extra_css %}
+
+</head>
+<body class="{% block bodyclass %}{% endblock bodyclass %}">
+
+{% block messages %}
+  {% if messages %}
+    {% include "my_dm/partials/_messages.html" %}
+  {% endif %}
+{% endblock messages %}
+
+<div class="main-container">
+  {% block main %}{% endblock main %}
+</div>
+
+{# JavaScript #}
+{% block scripts %}
+  <script src="{% static 'my_dm/js/bootstrap_5-3-8/bootstrap.bundle.min.js' %}"></script>
+{% endblock scripts %}
+
+{% block cookieconsent_script %}
+  <script src="{% static 'my_dm/js/vanilla_cookieconsent/cookieconsent.umd.js' %}"></script>
+  <script src="{% static 'my_dm/js/vanilla_cookieconsent/cookieconsent-config.js' %}"></script>
+  <script src="{% static 'my_dm/js/message-utils.js' %}"></script>
+{% endblock cookieconsent_script %}
+
+{% block extra_js %}{% endblock extra_js %}
+
+</body>
+</html>
