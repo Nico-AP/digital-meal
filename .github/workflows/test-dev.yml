@@ -95,8 +95,3 @@ jobs:
           uv run coverage combine
           uv run coverage report --format=markdown --sort=cover >> "$GITHUB_STEP_SUMMARY"
           uv run coverage report
-
-#      - name: Run security check
-#        run: |
-#          uv export --frozen --no-dev --group prod --no-emit-project --no-hashes -o audit-requirements.txt
-#          uvx pip-audit --disable-pip --no-deps -r audit-requirements.txt

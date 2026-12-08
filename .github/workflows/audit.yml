@@ -1,0 +1,51 @@
+name: Dependency Audit
+
+# Checks the locked production dependencies for known vulnerabilities.
+# Runs separately from the tests, so a newly published advisory does not block
+# regular pushes.
+on:
+  schedule:
+    - cron: "0 6 * * 1"  # Mondays, 06:00 UTC
+  push:
+    branches:
+      - dev
+      - main
+    paths:
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/audit.yml
+  pull_request:
+    paths:
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/audit.yml
+  workflow_dispatch:  # Allows a manual run from the Repo
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+          enable-cache: true
+
+      # Same dependency set as production: main dependencies plus the prod group.
+      - name: Export production requirements
+        run: uv export --locked --no-dev --group prod --no-emit-project --no-hashes -o audit-requirements.txt
+
+      - name: Run pip-audit
+        run: uvx pip-audit --disable-pip --no-deps -r audit-requirements.txt
