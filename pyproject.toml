@@ -42,6 +42,7 @@ dev = [
     "django-browser-reload==1.21.0",  # https://github.com/adamchainz/django-browser-reload
     "django-watchfiles==1.4.0",  # https://github.com/adamchainz/django-watchfiles
     "tblib==3.2.2",  # https://github.com/ionelmc/python-tblib
+    "factory-boy==3.3.3",  # https://github.com/FactoryBoy/factory_boy
 ]
 prod = [
     "gunicorn==27.0.1",  # https://github.com/benoitc/gunicorn
