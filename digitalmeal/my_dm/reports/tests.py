@@ -1,9 +1,11 @@
 import datetime as dt
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
+import requests
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from digitalmeal.my_dm.reports.utils import get_tiktok_video_metadata
 from digitalmeal.my_dm.reports.views.tiktok import BaseStatisticsView
 from digitalmeal.my_dm.statistics.models import (
     StatisticsRequest,
@@ -238,3 +240,34 @@ class TestBaseStatisticsViewSections(SimpleTestCase):
         ):
             with self.subTest(key=key):
                 self.assertTrue(stats[key].startswith("<svg"))
+
+
+class TestGetTiktokVideoMetadata(SimpleTestCase):
+    def test_returns_thumbnail_and_channel_of_video(self):
+        session = MagicMock()
+        session.get.return_value.json.return_value = {
+            "thumbnail_url": "https://example.com/thumb.jpg",
+            "author_name": "max",
+        }
+
+        metadata = get_tiktok_video_metadata("123", session=session)
+
+        self.assertEqual(
+            metadata, {"thumbnail": "https://example.com/thumb.jpg", "channel": "max"}
+        )
+        self.assertIn("/video/123/", session.get.call_args.args[0])
+
+    def test_does_not_wait_indefinitely_for_tiktok(self):
+        session = MagicMock()
+
+        get_tiktok_video_metadata("123", session=session)
+
+        self.assertIsNotNone(session.get.call_args.kwargs.get("timeout"))
+
+    def test_returns_empty_metadata_when_request_fails(self):
+        session = MagicMock()
+        session.get.side_effect = requests.ConnectionError()
+
+        metadata = get_tiktok_video_metadata("123", session=session)
+
+        self.assertEqual(metadata, {"thumbnail": None, "channel": None})
