@@ -181,7 +181,7 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
         max_date = max(date_list)
         date_range = max_date - min_date
 
-        if date_range == 0:
+        if date_range.days == 0:
             n_videos_per_day = len(watch_history)
         else:
             n_videos_per_day = len(watch_history) / date_range.days
