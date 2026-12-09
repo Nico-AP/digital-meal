@@ -34,7 +34,11 @@ class BaseStatisticsView(AddUserflowSessionMixin, TemplateView):
     def validate_userflow_session(self, request, *args, **kwargs):
         """Redirect to entry view if no statistics request ID in session"""
         session = self.userflow_session.get()
-        if not session.statistics_requested or session.request_id is None:
+        if (
+            session is None
+            or not session.statistics_requested
+            or session.request_id is None
+        ):
             return self.htmx_redirect(self.session_invalid_redirect)
 
         return None
