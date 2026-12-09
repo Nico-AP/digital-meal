@@ -192,7 +192,7 @@ class ClassroomCreate(LoginRequiredMixin, CreateView):
         )
 
 
-class ClassroomAssignModule(LoginRequiredMixin, UpdateView):
+class ClassroomAssignModule(LoginRequiredMixin, OwnershipRequiredMixin, UpdateView):
     """Assign a module to a classroom."""
 
     model = Classroom
@@ -208,10 +208,6 @@ class ClassroomAssignModule(LoginRequiredMixin, UpdateView):
         if obj.base_module:
             return redirect(reverse_lazy("class_detail", kwargs={"url_id": obj.url_id}))
         return super().dispatch(request, *args, **kwargs)
-
-    def form_valid(self, form):
-        form.instance.owner = self.request.user
-        return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
