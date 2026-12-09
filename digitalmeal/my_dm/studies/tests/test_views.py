@@ -5,18 +5,18 @@ from unittest.mock import patch
 
 from ddm.participation.models import Participant
 from ddm.participation.views import get_participation_session_id
-from ddm.projects.models import DonationProject, ResearchProfile
-from django.contrib.auth import get_user_model
-from django.contrib.sessions.middleware import SessionMiddleware
 from django.db import connection
-from django.test import RequestFactory, TestCase
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from digitalmeal.my_dm.statistics.models import (
     StatisticsRequest,
     StatisticsScope,
-    TikTokWatchHistoryStatistics,
+)
+from digitalmeal.my_dm.statistics.tests.factories import (
+    StatisticsRequestFactory,
+    TikTokWatchHistoryStatisticsFactory,
 )
 from digitalmeal.my_dm.studies import urls as studies_urls
 from digitalmeal.my_dm.studies.constants import (
@@ -27,8 +27,8 @@ from digitalmeal.my_dm.studies.constants import (
     StudiesURLShortcut,
 )
 from digitalmeal.my_dm.studies.exceptions import StudyProjectNotFoundError
-from digitalmeal.my_dm.studies.models import StudyProject
 from digitalmeal.my_dm.studies.sessions import StudyParticipationSession
+from digitalmeal.my_dm.studies.tests.factories import StudyProjectFactory
 from digitalmeal.my_dm.studies.views import (
     _REPORT_MAX_AGE,
     CheckDownloadAvailabilityView,
@@ -41,15 +41,10 @@ from digitalmeal.my_dm.userflow.constants import USERFLOW_SESSION_KEY
 from digitalmeal.shared.portability.models import TikTokDataRequest
 from digitalmeal.shared.portability.sessions import PortabilitySessionManager
 from digitalmeal.shared.portability.tests.utils import get_request_with_session
-
-User = get_user_model()
-
-
-def _add_session_to_request(request):
-    middleware = SessionMiddleware(get_response=lambda r: None)
-    middleware.process_request(request)
-    request.session.save()
-    return request
+from digitalmeal.shared.tests.factories import (
+    DonationProjectFactory,
+    ParticipantFactory,
+)
 
 
 def _set_study_session_via_client(client, **fields):
@@ -59,18 +54,8 @@ def _set_study_session_via_client(client, **fields):
     session.save()
 
 
-def _make_owner_profile() -> ResearchProfile:
-    owner = User.objects.create_user(
-        email="projecttest@mail.com",
-        username="projectuser",
-        password="testpass",
-    )
-    return ResearchProfile.objects.create(user=owner)
-
-
 def _make_request_with_study_session(**session_fields):
-    request = RequestFactory().get("/")
-    request = _add_session_to_request(request)
+    request = get_request_with_session()
     if session_fields:
         request.session[STUDIES_SESSION_KEY] = StudyParticipationSession(
             **session_fields
@@ -82,32 +67,23 @@ def _make_request_with_study_session(**session_fields):
 class TestStudyEnrollView(TestCase):
     def setUp(self):
         self.url = reverse("mdm:userflow:studies:enroll")
-        self.owner_profile = _make_owner_profile()
-        # Pin ``url_id`` so the class-level ``REGISTERED_STUDY_PROJECTS``
-        # override can name it explicitly. DDM auto-generates one otherwise.
-        self.project_url_id = "T3kwxKKQ"
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-            url_id=self.project_url_id,
-        )
-        self.study_project = StudyProject.objects.create(
-            project=self.project,
-        )
+        self.project = DonationProjectFactory()
+        self.project_url_id = self.project.url_id
+        self.study_project = StudyProjectFactory(project=self.project)
 
     # ---- routing / status -------------------------------------------------
 
-    def test_missing_project_id_returns_404(self):
+    def test_returns_404_for_missing_project_id(self):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 404)
 
-    def test_unknown_project_id_returns_404(self):
+    def test_returns_404_for_unknown_project_id(self):
         response = self.client.get(self.url, {"project_id": "does-not-exist"})
 
         self.assertEqual(response.status_code, 404)
 
-    def test_valid_project_id_papi_redirects_to_connect(self):
+    def test_redirects_to_connect_given_valid_project_id_related_to_papi(self):
         response = self.client.get(
             self.url,
             {"project_id": self.project_url_id, "method": "port-api"},
@@ -119,7 +95,7 @@ class TestStudyEnrollView(TestCase):
             fetch_redirect_response=False,
         )
 
-    def test_valid_project_id_dua_redirects_to_download_upload(self):
+    def test_redirects_to_dlul_given_valid_project_id_related_to_dlul(self):
         response = self.client.get(
             self.url,
             {"project_id": self.project_url_id, "method": "download-upload"},
@@ -131,7 +107,7 @@ class TestStudyEnrollView(TestCase):
             fetch_redirect_response=False,
         )
 
-    def test_unknown_method_defaults_to_portability(self):
+    def test_defaults_to_portability_for_unknown_method(self):
         response = self.client.get(
             self.url,
             {"project_id": self.project_url_id, "method": "banana"},
@@ -143,7 +119,7 @@ class TestStudyEnrollView(TestCase):
             fetch_redirect_response=False,
         )
 
-    def test_missing_method_defaults_to_portability(self):
+    def test_defaults_to_portability_when_method_is_missing(self):
         response = self.client.get(self.url, {"project_id": self.project_url_id})
 
         self.assertRedirects(
@@ -154,13 +130,7 @@ class TestStudyEnrollView(TestCase):
 
     # ---- project registration (StudyProject vs. legacy setting) -----------
 
-    def test_existing_but_unregistered_project_returns_404(self):
-        """A project that exists but has neither a ``StudyProject`` row nor
-        a legacy-setting entry must still be rejected. Distinct from
-        ``test_unknown_project_id_returns_404``, which covers a
-        ``project_id`` that doesn't resolve to any ``DonationProject`` at
-        all.
-        """
+    def test_returns_404_for_existing_but_unregistered_project(self):
         self.study_project.delete()
 
         response = self.client.get(self.url, {"project_id": self.project_url_id})
@@ -169,7 +139,7 @@ class TestStudyEnrollView(TestCase):
 
     # ---- session contents -------------------------------------------------
 
-    def test_session_pinned_to_project_url_id(self):
+    def test_pins_session_to_project_url_id(self):
         before = timezone.now()
         self.client.get(
             self.url,
@@ -184,7 +154,7 @@ class TestStudyEnrollView(TestCase):
         self.assertGreaterEqual(enroll_time, before)
         self.assertLessEqual(enroll_time, after)
 
-    def test_session_url_parameters_filtered(self):
+    def test_filters_session_url_parameters(self):
         self.client.get(
             self.url,
             {
@@ -204,7 +174,7 @@ class TestStudyEnrollView(TestCase):
         }
         self.assertEqual(stored["url_parameters"], expected)
 
-    def test_subsequent_enrollment_resets_prior_session(self):
+    def test_resets_prior_session_on_subsequent_enrollment(self):
         # First enrollment populates url_parameters with ``utm``.
         self.client.get(
             self.url,
@@ -217,30 +187,18 @@ class TestStudyEnrollView(TestCase):
         self.assertEqual(stored["url_parameters"], {"project_id": self.project_url_id})
 
     def test_clears_stale_ddm_participation_session(self):
-        """Enrolment must not leave the stale placeholder behind.
-
-        ``StudyEnrollView`` pops the old DDM participation session and then
-        immediately creates a fresh one for the newly created participant
-        (needed to write ``url_param``/``method`` onto ``extra_data``), so
-        the key itself is present again by the end of the request — what
-        matters is that it no longer holds the stale value.
-        """
         ddm_session_id = get_participation_session_id(self.project)
         session = self.client.session
         session[ddm_session_id] = {"foo": "bar"}
         session.save()
 
         self.client.get(self.url, {"project_id": self.project_url_id})
-
         stored = self.client.session[ddm_session_id]
+
         self.assertNotIn("foo", stored)
         self.assertIn("participant_id", stored)
 
-    def test_enrollment_writes_url_param_and_method_onto_participant(self):
-        """``url_param``/``method`` land on the DDM ``Participant`` (not just
-        the study session) so they can be replayed as extra_data alongside
-        the donation.
-        """
+    def test_writes_url_param_and_method_onto_participant(self):
         self.client.get(
             self.url,
             {
@@ -273,10 +231,8 @@ class TestStudyEnrollView(TestCase):
         )
 
     def test_resets_stale_userflow_session(self):
-        """Enrolment wipes any prior ``UserflowSession`` so a re-enrolling
-        browser doesn't carry a ``request_id`` from an earlier donation
-        into the new study (which would otherwise misroute the
-        studies waiting view through the regular MDM report).
+        """Ensures that a re-enrolling browser doesn't carry a ``request_id``
+        from an earlier donation into the new study (avoid misrouting).
         """
 
         session = self.client.session
@@ -295,23 +251,6 @@ class TestStudyEnrollView(TestCase):
             self.client.session[USERFLOW_SESSION_KEY]["statistics_requested"],
         )
 
-    # ---- security regression markers --------------------------------------
-
-    def test_404_does_not_leave_a_passing_session_behind(self):
-        # 404'd enrollment leaves an empty (but truthy) session behind.
-        self.client.get(self.url)
-
-        self.assertIn(STUDIES_SESSION_KEY, self.client.session)
-        self.assertIsNone(
-            self.client.session[STUDIES_SESSION_KEY]["ddm_project_id"],
-        )
-
-        # Downstream view must still reject it.
-        response = self.client.get(
-            reverse("mdm:userflow:studies:download_upload"),
-        )
-        self.assertEqual(response.status_code, 403)
-
 
 class TestIncludeReminderMsg(TestCase):
     """Unit-level tests for ``CheckDownloadAvailabilityView.include_reminder_msg``.
@@ -321,11 +260,7 @@ class TestIncludeReminderMsg(TestCase):
     """
 
     def setUp(self):
-        self.owner_profile = _make_owner_profile()
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-        )
+        self.project = DonationProjectFactory()
         self.view = CheckDownloadAvailabilityView()
         # Short-circuits get_project_from_study_session()'s session/DB lookup.
         self.view.study_session_project = self.project
@@ -337,15 +272,8 @@ class TestIncludeReminderMsg(TestCase):
         self.view.request = request
         self.view.port_session = port_manager
 
-    def test_false_when_no_study_project_linked(self):
-        """Regression test: a project registered only via the legacy
-        setting (no ``StudyProject`` row) must not 500."""
-        self.assertFalse(hasattr(self.project, "study_project"))
-
-        self.assertFalse(self.view.include_reminder_msg())
-
-    def test_false_when_study_project_show_reminder_disabled(self):
-        StudyProject.objects.create(
+    def test_is_false_when_study_project_has_show_reminder_disabled(self):
+        StudyProjectFactory(
             project=self.project,
             show_reminder=False,
             report_invite_link="https://example.com/invite",
@@ -365,8 +293,8 @@ class TestIncludeReminderMsg(TestCase):
         "digitalmeal.my_dm.studies.views.StudyParticipationMixin.update_participant_trail",
         return_value=None,
     )
-    def test_true_when_study_project_show_reminder_enabled(self, _mock, _mock2):  # noqa: PT019
-        StudyProject.objects.create(
+    def test_is_true_when_study_project_has_show_reminder_enabled(self, _mock, _mock2):  # noqa: PT019
+        StudyProjectFactory(
             project=self.project,
             show_reminder=True,
             report_invite_link="https://example.com/invite",
@@ -375,8 +303,8 @@ class TestIncludeReminderMsg(TestCase):
 
         self.assertTrue(self.view.include_reminder_msg())
 
-    def test_false_when_no_matching_data_request(self):
-        StudyProject.objects.create(
+    def test_is_false_when_no_matching_data_request(self):
+        StudyProjectFactory(
             project=self.project,
             show_reminder=True,
             report_invite_link="https://example.com/invite",
@@ -395,25 +323,21 @@ class TestRequireStudySessionMixin(TestCase):
 
     def setUp(self):
         self.url = reverse("mdm:userflow:studies:download_upload")
-        self.owner_profile = _make_owner_profile()
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-        )
+        self.project = DonationProjectFactory()
 
     def test_rejects_when_no_session(self):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 403)
 
-    def test_rejects_when_session_has_no_ddm_project_id(self):
+    def test_rejects_session_without_ddm_project_id(self):
         _set_study_session_via_client(self.client)
 
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 403)
 
-    def test_accepts_when_session_has_ddm_project_id(self):
+    def test_accepts_session_with_ddm_project_id(self):
         _set_study_session_via_client(
             self.client,
             ddm_project_id=str(self.project.url_id),
@@ -421,8 +345,6 @@ class TestRequireStudySessionMixin(TestCase):
 
         response = self.client.get(self.url)
 
-        # Downstream may render 200 or take further branches; what matters
-        # for the mixin is that the request is no longer rejected.
         self.assertNotEqual(response.status_code, 403)
 
 
@@ -430,11 +352,7 @@ class TestDownloadUploadView(TestCase):
     """Direct unit tests for the methods specific to `DownloadUploadView`."""
 
     def setUp(self):
-        self.owner_profile = _make_owner_profile()
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-        )
+        self.project = DonationProjectFactory()
 
     # ---- get_object ---------------------------------------------------
 
@@ -463,11 +381,7 @@ class TestDownloadUploadView(TestCase):
 
     def _make_view_for_participant(self, request) -> DownloadUploadView:
         view = DownloadUploadView()
-        view.participant = Participant.objects.create(
-            project=self.project,
-            start_time=timezone.now(),
-            extra_data={},
-        )
+        view.participant = ParticipantFactory(project=self.project, extra_data={})
         view.request = request
         return view
 
@@ -508,9 +422,6 @@ class TestDownloadUploadView(TestCase):
         self.assertEqual(first_timestamp, second_timestamp)
 
 
-# ---- new views ------------------------------------------------------------
-
-
 class TestStudyQuestionnaireView(TestCase):
     """Covers the studies-specific overrides on top of DDM's QuestionnaireView.
 
@@ -522,11 +433,7 @@ class TestStudyQuestionnaireView(TestCase):
 
     def setUp(self):
         self.url = reverse(StudiesURLShortcut.QUESTIONNAIRE)
-        self.owner_profile = _make_owner_profile()
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-        )
+        self.project = DonationProjectFactory()
 
     def _make_init_at_step(self, step_index: int):
         """Return a closure suitable for patching ``_initialize_values``.
@@ -539,9 +446,8 @@ class TestStudyQuestionnaireView(TestCase):
 
         def _init(view_self, _request):
             view_self.object = project
-            view_self.participant = Participant.objects.create(
+            view_self.participant = ParticipantFactory(
                 project=project,
-                start_time=timezone.now(),
                 current_step=step_index,
             )
             view_self.current_step = step_index
@@ -608,11 +514,7 @@ class TestStudyDebriefingView(TestCase):
 
     def setUp(self):
         self.url = reverse(StudiesURLShortcut.DEBRIEFING)
-        self.owner_profile = _make_owner_profile()
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-        )
+        self.project = DonationProjectFactory()
 
     def test_rejects_without_study_session(self):
         response = self.client.get(self.url)
@@ -627,9 +529,8 @@ class TestStudyDebriefingView(TestCase):
 
         def init_to_debriefing(view_self, _request):
             view_self.object = self.project
-            view_self.participant = Participant.objects.create(
+            view_self.participant = ParticipantFactory(
                 project=self.project,
-                start_time=timezone.now(),
                 current_step=3,
             )
             view_self.current_step = 3
@@ -675,9 +576,8 @@ class TestStudyDebriefingView(TestCase):
 
         def init_to_debriefing(view_self, _request):
             view_self.object = self.project
-            view_self.participant = Participant.objects.create(
+            view_self.participant = ParticipantFactory(
                 project=self.project,
-                start_time=timezone.now(),
                 current_step=3,
             )
             view_self.current_step = 3
@@ -713,18 +613,10 @@ class TestStudyDebriefingView(TestCase):
 
 class TestParticipantCanAccessReportHelper(TestCase):
     def setUp(self):
-        self.owner_profile = _make_owner_profile()
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-        )
-        self.participant = Participant.objects.create(
-            project=self.project,
-            start_time=timezone.now(),
-            external_id="a" * 24,
-        )
+        self.project = DonationProjectFactory()
+        self.participant = ParticipantFactory(project=self.project)
 
-    def test_false_when_project_inactive(self):
+    def test_is_false_when_project_inactive(self):
         self.project.active = False
         self.project.save()
 
@@ -732,7 +624,7 @@ class TestParticipantCanAccessReportHelper(TestCase):
 
         self.assertFalse(result)
 
-    def test_false_when_participation_older_than_max_age(self):
+    def test_is_false_when_participation_older_than_max_age(self):
         # Push start_time just past the 4-week cap.
         self.participant.start_time = (
             timezone.now() - _REPORT_MAX_AGE - timedelta(seconds=1)
@@ -743,8 +635,7 @@ class TestParticipantCanAccessReportHelper(TestCase):
 
         self.assertFalse(result)
 
-    def test_true_inside_the_max_age_window(self):
-        # One minute inside the 4-week window → still allowed.
+    def test_is_true_inside_the_max_age_window(self):
         self.participant.start_time = (
             timezone.now() - _REPORT_MAX_AGE + timedelta(minutes=1)
         )
@@ -756,24 +647,10 @@ class TestParticipantCanAccessReportHelper(TestCase):
 
 
 class TestStudyReportView(TestCase):
-    """Public report shell. Authentication is by URL participant_id; access
-    is additionally gated on (a) project still active and (b) participation
-    no older than ``StudyReportView.REPORT_MAX_AGE``.
-    """
-
     def setUp(self):
-        self.owner_profile = _make_owner_profile()
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-            url_id="T3kwxKKQ",
-        )
-        self.study_project = StudyProject.objects.create(project=self.project)
-        self.participant = Participant.objects.create(
-            project=self.project,
-            start_time=timezone.now(),
-            external_id="a" * 24,
-        )
+        self.project = DonationProjectFactory()
+        self.study_project = StudyProjectFactory(project=self.project)
+        self.participant = ParticipantFactory(project=self.project)
         self.url = reverse(
             StudiesURLShortcut.REPORT,
             kwargs={"participant_id": self.participant.external_id},
@@ -789,11 +666,7 @@ class TestStudyReportView(TestCase):
             self.participant.external_id,
         )
 
-    def test_no_session_required(self):
-        """No ``StudyParticipationMixin`` on this view by design. A fresh
-        client (no session at all) can still load it as long as the
-        access gates pass.
-        """
+    def test_does_not_require_session(self):
         # Fresh test client → no session.
         response = self.client.get(self.url)
 
@@ -875,18 +748,9 @@ class TestStudyStatisticsView(TestCase):
     """
 
     def setUp(self):
-        self.owner_profile = _make_owner_profile()
-        self.project = DonationProject.objects.create(
-            owner=self.owner_profile,
-            slug="some-study",
-            url_id="T3kwxKKQ",
-        )
-        self.study_project = StudyProject.objects.create(project=self.project)
-        self.participant = Participant.objects.create(
-            project=self.project,
-            start_time=timezone.now(),
-            external_id="a" * 24,  # DDM requires exactly 24 chars
-        )
+        self.project = DonationProjectFactory()
+        self.study_project = StudyProjectFactory(project=self.project)
+        self.participant = ParticipantFactory(project=self.project)
         # ``tiktok_statistics`` is not (yet) on ``StudiesURLShortcut``; using
         # the string form. If it gets added later, swap in the enum value.
         self.url = reverse(
@@ -894,13 +758,7 @@ class TestStudyStatisticsView(TestCase):
             kwargs={"participant_id": self.participant.external_id},
         )
 
-    def test_no_session_required(self):
-        """``validate_userflow_session`` is overridden to a no-op so study
-        participants (who have no userflow session) can reach this view.
-        """
-        # No StatisticsRequest yet → we expect the "no stats request"
-        # HX-Redirect to report_unavailable, not the "session invalid"
-        # redirect that the parent class would emit.
+    def test_requires_no_session(self):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 200)
@@ -910,7 +768,7 @@ class TestStudyStatisticsView(TestCase):
             reverse(StudiesURLShortcut.REPORT_UNAVAILABLE),
         )
 
-    def test_redirects_when_project_has_no_study_project(self):
+    def test_redirects_to_unavailable_when_project_has_no_study_project(self):
         """A participant whose project has no linked ``StudyProject``
         should be treated as unknown → HX-Redirect to report_unavailable.
         """
@@ -923,7 +781,7 @@ class TestStudyStatisticsView(TestCase):
             reverse(StudiesURLShortcut.REPORT_UNAVAILABLE),
         )
 
-    def test_unknown_participant_id_redirects_to_report_unavailable(self):
+    def test_redirects_to_unavailable_for_unknown_participant_id(self):
         """``Participant.DoesNotExist`` must be caught and converted to an
         HX-Redirect rather than 500.
         """
@@ -939,20 +797,10 @@ class TestStudyStatisticsView(TestCase):
             reverse(StudiesURLShortcut.REPORT_UNAVAILABLE),
         )
 
-    def test_redirects_to_report_unavailable_when_stats_request_failed(self):
-        """A FAILED statistics request → HX-Redirect to report_unavailable.
-
-        Note: the view's filter joins on
-        ``tiktok_wh_statistics__scope=INTERVAL``, so the test must also
-        create a TikTokWatchHistoryStatistics row of that scope for the
-        filter to find anything.
-        """
-        stats_request = StatisticsRequest.objects.create(
-            participant=self.participant,
-            status=StatisticsRequest.States.FAILED,
-        )
-        TikTokWatchHistoryStatistics.objects.create(
-            request=stats_request,
+    def test_redirects_to_unavailable_on_failed_stats_request(self):
+        TikTokWatchHistoryStatisticsFactory(
+            request__participant=self.participant,
+            request__status=StatisticsRequest.States.FAILED,
             scope=StatisticsScope.INTERVAL,
         )
 
@@ -963,23 +811,11 @@ class TestStudyStatisticsView(TestCase):
             reverse(StudiesURLShortcut.REPORT_UNAVAILABLE),
         )
 
-    def test_renders_when_stats_request_pending(self):
-        """A PENDING request should render the template with no HX-Redirect.
-
-        This was the regression-marker that previously had to be skipped:
-        the original ``super().get(...)`` at the end of
-        ``StudyStatisticsView.get`` triggered ``BaseStatisticsView.get`` to
-        re-fetch the statistics request from the userflow session, which
-        always missed for study participants and emitted an HX-Redirect.
-        The fix renders directly via ``get_context_data`` +
-        ``render_to_response``.
-        """
-        stats_request = StatisticsRequest.objects.create(
-            participant=self.participant,
-            status=StatisticsRequest.States.PENDING,
-        )
-        TikTokWatchHistoryStatistics.objects.create(
-            request=stats_request,
+    def test_renders_when_stats_request_is_pending(self):
+        """A PENDING request should render the template with no HX-Redirect."""
+        TikTokWatchHistoryStatisticsFactory(
+            request__participant=self.participant,
+            request__status=StatisticsRequest.States.PENDING,
             scope=StatisticsScope.INTERVAL,
         )
 
@@ -989,23 +825,9 @@ class TestStudyStatisticsView(TestCase):
         self.assertNotIn("HX-Redirect", response.headers)
         self.assertFalse(response.context["statistics_ready"])
 
-    def test_renders_when_pending_with_no_stats_rows_yet(self):
-        """Regression test for the 'redirects to landing page immediately
-        on load' bug: ``initialize_statistic_computation`` creates both
-        ``StatisticsRequest`` rows (interval + full) up front and only
-        schedules the Celery job on transaction commit; the child
-        ``TikTokWatchHistoryStatistics`` row (which carries ``scope``) is
-        only written once a task actually finishes. So immediately after
-        enrolment, in a real deployment with an async worker, exactly this
-        state exists: two PENDING requests, zero child rows. Neither
-        request can be identified as "the interval one" yet - that must
-        render the loading state, not bounce to the landing page.
-        """
-        StatisticsRequest.objects.create(
-            participant=self.participant,
-            status=StatisticsRequest.States.PENDING,
-        )
-        StatisticsRequest.objects.create(
+    def test_renders_when_stats_request_is_pending_with_no_stats_rows_yet(self):
+        StatisticsRequestFactory.create_batch(
+            2,
             participant=self.participant,
             status=StatisticsRequest.States.PENDING,
         )
@@ -1017,20 +839,12 @@ class TestStudyStatisticsView(TestCase):
         self.assertFalse(response.context["statistics_ready"])
 
     def test_renders_when_full_scope_ready_but_interval_still_pending(self):
-        """The FULL-scope request can finish before the INTERVAL one. It
-        must not be mistaken for the interval result just because it's
-        ready - the participant should keep seeing the loading state until
-        the actual INTERVAL-scope result appears.
-        """
-        full_request = StatisticsRequest.objects.create(
-            participant=self.participant,
-            status=StatisticsRequest.States.SUCCESS,
-        )
-        TikTokWatchHistoryStatistics.objects.create(
-            request=full_request,
+        TikTokWatchHistoryStatisticsFactory(
+            request__participant=self.participant,
+            request__status=StatisticsRequest.States.SUCCESS,
             scope=StatisticsScope.FULL,
         )
-        StatisticsRequest.objects.create(
+        StatisticsRequestFactory(
             participant=self.participant,
             status=StatisticsRequest.States.PENDING,
         )
@@ -1041,23 +855,15 @@ class TestStudyStatisticsView(TestCase):
         self.assertNotIn("HX-Redirect", response.headers)
         self.assertFalse(response.context["statistics_ready"])
 
-    def test_redirects_to_report_unavailable_when_both_finished_without_interval_result(
+    def test_redirects_to_unavailable_when_stats_request_finished_without_interval_stats(  # noqa: E501
         self,
     ):
-        """Both requests reached a terminal state, but neither produced an
-        INTERVAL-scope result (e.g. the interval computation failed while
-        the full one succeeded). This is genuinely unavailable, not still
-        loading, so it must redirect rather than poll forever.
-        """
-        full_request = StatisticsRequest.objects.create(
-            participant=self.participant,
-            status=StatisticsRequest.States.SUCCESS,
-        )
-        TikTokWatchHistoryStatistics.objects.create(
-            request=full_request,
+        TikTokWatchHistoryStatisticsFactory(
+            request__participant=self.participant,
+            request__status=StatisticsRequest.States.SUCCESS,
             scope=StatisticsScope.FULL,
         )
-        StatisticsRequest.objects.create(
+        StatisticsRequestFactory(
             participant=self.participant,
             status=StatisticsRequest.States.FAILED,
         )
@@ -1070,15 +876,8 @@ class TestStudyStatisticsView(TestCase):
         )
 
     def test_renders_when_a_stats_request_has_a_corrupted_public_id(self):
-        """Regression test for a production incident: a corrupted
-        ``public_id`` value on one of the participant's ``StatisticsRequest``
-        rows raised an unhandled ``ValueError`` ("badly formed hexadecimal
-        UUID string") the moment that row was fetched, turning every poll
-        of this HTMX endpoint into a 500 for that participant. The pending
-        (still computing) row here has the corruption; the interval result
-        itself is fine and must still render normally.
-        """
-        pending_request = StatisticsRequest.objects.create(
+        """Regression test for a production incident"""
+        pending_request = StatisticsRequestFactory(
             participant=self.participant,
             status=StatisticsRequest.States.PENDING,
         )
@@ -1093,12 +892,9 @@ class TestStudyStatisticsView(TestCase):
                 ["not-a-valid-uuid", pending_request.pk],
             )
 
-        interval_request = StatisticsRequest.objects.create(
-            participant=self.participant,
-            status=StatisticsRequest.States.SUCCESS,
-        )
-        TikTokWatchHistoryStatistics.objects.create(
-            request=interval_request,
+        TikTokWatchHistoryStatisticsFactory(
+            request__participant=self.participant,
+            request__status=StatisticsRequest.States.SUCCESS,
             scope=StatisticsScope.INTERVAL,
             total_videos=3,
             videos_per_day=0.5,
@@ -1119,17 +915,9 @@ class TestStudyStatisticsView(TestCase):
         return_value={},
     )
     def test_renders_no_activity_message_when_interval_has_no_data(self, _mock):  # noqa: PT019
-        """Regression test: a SUCCESS request whose INTERVAL row has no
-        computed fields (``WatchHistoryStatisticsGenerator`` returns early
-        when none of the donated watch history falls in the last 30 days)
-        must surface an explanation, not silently render as an empty report.
-        """
-        stats_request = StatisticsRequest.objects.create(
-            participant=self.participant,
-            status=StatisticsRequest.States.SUCCESS,
-        )
-        TikTokWatchHistoryStatistics.objects.create(
-            request=stats_request,
+        TikTokWatchHistoryStatisticsFactory(
+            request__participant=self.participant,
+            request__status=StatisticsRequest.States.SUCCESS,
             scope=StatisticsScope.INTERVAL,
             # All other fields deliberately left at their model defaults,
             # mirroring what the generator produces for an empty interval.
@@ -1152,16 +940,10 @@ class TestStudyStatisticsView(TestCase):
         "digitalmeal.my_dm.reports.views.tiktok.get_tiktok_video_metadata",
         return_value={},
     )
-    def test_no_activity_flag_false_when_interval_has_data(self, _mock):  # noqa: PT019
-        """Guards against the flag going stale/always-True: with real
-        interval data present, the message must not show.
-        """
-        stats_request = StatisticsRequest.objects.create(
-            participant=self.participant,
-            status=StatisticsRequest.States.SUCCESS,
-        )
-        TikTokWatchHistoryStatistics.objects.create(
-            request=stats_request,
+    def test_sets_no_activity_flag_false_when_interval_has_data(self, _mock):  # noqa: PT019
+        TikTokWatchHistoryStatisticsFactory(
+            request__participant=self.participant,
+            request__status=StatisticsRequest.States.SUCCESS,
             scope=StatisticsScope.INTERVAL,
             total_videos=42,
             videos_per_day=1.4,

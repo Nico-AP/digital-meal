@@ -628,7 +628,7 @@ class SubscriptionSectionMixin(base_views.BlueprintReportMixin):
         self.sub_data = self.get_blueprint_donation_data(
             BLUEPRINT_NAMES["SUBSCRIPTIONS"]
         )
-        if self.sub_data is None:
+        if not self.sub_data:
             logger.info(
                 "Subscription sections: data did not contain any valid search terms."
             )
