@@ -1,5 +1,6 @@
 import json
 import logging
+from collections import Counter
 from datetime import timedelta
 from smtplib import SMTPException
 from urllib.parse import urlparse
@@ -22,6 +23,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
+from digitalmeal.education.reports.utils.shared import data as shared_data_utils
 from digitalmeal.education.tool.models import Classroom
 
 logger = logging.getLogger(__name__)
@@ -564,6 +566,43 @@ class BlueprintReportMixin:
             "%s [%s]: error in %s: %s", current_class, self.report_type, fun_name, e
         )
         return
+
+
+class SearchHistoryWordcloudMixin:
+    """Selects the search terms shown in the search history word cloud.
+
+    Requires self.report_type and self.sh_data, holding "search_terms" and, for
+    class reports, "search_terms_separate" (one list of terms per participant).
+    """
+
+    def get_terms_for_wordcloud(self) -> list[str]:
+        """Get normalized search terms.
+
+        For class reports, only search terms that appear in their normalized
+        form in the search histories of at least two participants are included.
+        """
+        if self.report_type != REPORT_TYPES["CLASS"]:
+            return shared_data_utils.normalize_texts(self.sh_data["search_terms"])
+
+        # Normalize the unique search terms of each participant.
+        normalized_per_history = []
+        normalized_combined = []
+        for search_terms in self.sh_data["search_terms_separate"]:
+            unique_search_terms = list(set(search_terms))
+            normalized = shared_data_utils.normalize_texts(unique_search_terms)
+            normalized_per_history.append(normalized)
+            normalized_combined.extend(normalized)
+
+        # Identify terms used by at least 2 people.
+        unique_per_history = []
+        for normalized_terms in normalized_per_history:
+            unique_per_history.extend(normalized_terms)
+        term_counter = Counter(unique_per_history)
+        allowed_search_terms = {
+            term for term, count in term_counter.items() if count > 1
+        }
+
+        return [t for t in normalized_combined if t in allowed_search_terms]
 
 
 class SendReportLink(View):

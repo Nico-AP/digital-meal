@@ -1,6 +1,5 @@
 import logging
 import time
-from collections import Counter
 from datetime import date, datetime, timedelta
 
 import pandas as pd
@@ -353,7 +352,9 @@ class WatchHistorySectionsExample(
 
 
 # SEARCH HISTORY REPORT SECTIONS
-class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
+class SearchHistorySectionsMixin(
+    base_views.SearchHistoryWordcloudMixin, base_views.BlueprintReportMixin
+):
     """Adds the data needed to render the search history report sections.
 
     Must be used together with either GetDonationClassMixin or
@@ -459,40 +460,6 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
             "n_searches_interval": len(sh_interval),
             "n_searches_mean_interval": len(sh_interval) / n_donations,
         }
-
-    def get_terms_for_wordcloud(
-        self,
-    ) -> list[str]:  # TODO: Check if this can be moved to shared view
-        """Get normalized search terms.
-
-        For class reports, only search terms that appear in there normalized
-        form in the watch histories of at least two participants will be
-        included.
-        """
-        if self.report_type != base_views.REPORT_TYPES["CLASS"]:
-            return shared_data_utils.normalize_texts(self.sh_data["search_terms"])
-
-        # Class report:
-        # Normalize search terms.
-        normalized_per_history = []
-        normalized_combined = []
-        for search_terms in self.sh_data["search_terms_separate"]:
-            unique_search_terms = list(set(search_terms))
-            normalized = shared_data_utils.normalize_texts(unique_search_terms)
-            normalized_per_history.append(normalized)
-            normalized_combined.extend(normalized)
-
-        # Identify terms used by at least 2 people.
-        unique_per_history = []
-        for normalized_terms in normalized_per_history:
-            unique_per_history.extend(normalized_terms)
-        term_counter = Counter(unique_per_history)
-        allowed_search_terms = {
-            term for term, count in term_counter.items() if count > 1
-        }
-
-        terms_for_plot = [t for t in normalized_combined if t in allowed_search_terms]
-        return terms_for_plot
 
 
 class SearchHistorySectionsClass(
