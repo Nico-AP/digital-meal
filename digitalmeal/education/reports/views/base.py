@@ -73,8 +73,10 @@ class Report:
         return self.kwargs.get("url_id")
 
     def register_classroom(self):
-        """Register classroom object."""
-        self.classroom = get_object_or_404(Classroom, url_id=self.get_class_id())
+        """Register classroom object; a classroom without module has no report."""
+        self.classroom = get_object_or_404(
+            Classroom, url_id=self.get_class_id(), base_module__isnull=False
+        )
 
     def register_project(self):
         """Register project object."""
