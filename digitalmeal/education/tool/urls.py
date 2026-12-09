@@ -16,9 +16,6 @@ urlpatterns = [
         views.ClassroomExpired.as_view(),
         name="class_expired",
     ),
-    path(
-        "class/not_found", views.ClassroomDoesNotExist.as_view(), name="class_not_found"
-    ),
     path("profil/", views.ProfileView.as_view(), name="profile"),
     path("qr_code/", include("qr_code.urls", namespace="qr_code")),
 ]
