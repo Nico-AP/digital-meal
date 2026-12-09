@@ -1,7 +1,7 @@
 import secrets
 import string
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from ddm.datadonation.models import DataDonation
 from ddm.participation.models import Participant
@@ -173,7 +173,7 @@ class Classroom(models.Model):
         agb_agree (bool): Whether the AGBs have been accepted by the user on
             creation of the Classroom (should always be True as the creation
             should only be possible when this has been selected).
-        report_ref_end_date (datetime): The end date of the reference timeframe
+        report_ref_end_date (date): The end date of the reference timeframe
             used in parts of the reports (is set after the first donation for
             this class has been received).
         is_test_participation_class (bool): Whether the Classroom is used to
@@ -230,7 +230,7 @@ class Classroom(models.Model):
         null=False, blank=False, default=False, verbose_name=_("AGBs akzeptiert")
     )
 
-    report_ref_end_date = models.DateTimeField(null=True, default=None)
+    report_ref_end_date = models.DateField(null=True, default=None)
 
     is_test_participation_class = models.BooleanField(
         default=False,
@@ -333,29 +333,25 @@ class Classroom(models.Model):
             return []
 
     @staticmethod
-    def get_previous_month(date: datetime) -> (datetime, datetime):
+    def get_previous_month(reference_time: datetime) -> tuple[date, date]:
         """
-        Get the start and end date of the previous month relative to the given
-        date.
+        Get the first and last day of the calendar month before the given time.
+
+        The month is determined from the calendar date of reference_time in the
+        current time zone.
 
         Args:
-            date: A datetime object relative to which the start and end date of
-                the previous month is calculated.
+            reference_time: A timezone-aware datetime relative to which the
+                previous month is calculated.
 
         Returns:
-            (datetime, datetime): The start and end date of the interval.
+            (date, date): The first and last day of the previous month.
         """
+        first_of_month = timezone.localdate(reference_time).replace(day=1)
+        end_date = first_of_month - timedelta(days=1)
+        return end_date.replace(day=1), end_date
 
-        if date.month == 1:
-            end_date = date.replace(day=31, month=12)
-        else:
-            end_date = date.replace(day=1) - timedelta(days=1)
-
-        start_date = end_date.replace(day=1)
-
-        return start_date, end_date
-
-    def get_reference_interval(self) -> (datetime, datetime):
+    def get_reference_interval(self) -> tuple[date, date] | tuple[None, None]:
         """
         Computes a reference timespan to be used in parts of the usage reports.
         Classroom.report_ref_end_date is used to store the end date of this
@@ -370,16 +366,14 @@ class Classroom(models.Model):
         31 March 2025).
 
         Returns:
-            (datetime, datetime) | (None, None): A tuple containing the start date
-                and the end date of the reference timespan ('start_date', 'end_date').
+            (date, date) | (None, None): The first and last day of the reference
+                timespan ('start_date', 'end_date'), both included.
         """
         if self.is_test_participation_class:
-            ref_end_date = timezone.now()
-            return self.get_previous_month(ref_end_date)
+            return self.get_previous_month(timezone.now())
 
         if self.report_ref_end_date:
-            start_date = self.report_ref_end_date.replace(day=1)
-            return start_date, self.report_ref_end_date
+            return self.report_ref_end_date.replace(day=1), self.report_ref_end_date
 
         donation_dates = self.get_donation_dates()
         if not donation_dates:
@@ -392,7 +386,7 @@ class Classroom(models.Model):
         self.report_ref_end_date = end_date
         self.save()
 
-        return start_date, self.report_ref_end_date
+        return start_date, end_date
 
 
 class BaseModule(models.Model):

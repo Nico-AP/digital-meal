@@ -1,7 +1,7 @@
 import logging
 import time
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pandas as pd
 import requests
@@ -108,8 +108,9 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
 
         try:
             if self.report_type == base_views.REPORT_TYPES["EXAMPLE"]:
-                interval_min = datetime.now() - timedelta(days=30)
-                interval_max = datetime.now()
+                # The last 30 days, including today.
+                interval_max = timezone.localdate()
+                interval_min = interval_max - timedelta(days=29)
             else:
                 interval_min, interval_max = self.classroom.get_reference_interval()
 
@@ -188,14 +189,14 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
     @staticmethod
     def get_interval_statistics(
         watch_history: list[dict],
-        reference_interval: tuple[datetime, datetime],
+        reference_interval: tuple[date, date],
         n_donations: int = 1,
     ) -> dict:
         """Get general watch history statistics for classroom reference interval.
 
         Args:
             watch_history: The list of watched videos.
-            reference_interval: The reference interval as a tuple (start, end).
+            reference_interval: First and last day of the reference interval.
             n_donations: The number of donations the statistics are based on.
 
         Returns:
@@ -203,7 +204,8 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
         """
         interval_min = reference_interval[0]
         interval_max = reference_interval[1]
-        interval_length = (interval_max - interval_min).days
+        # Both the first and the last day are included.
+        interval_length = (interval_max - interval_min).days + 1
 
         wh_interval = shared_data_utils.get_entries_in_date_range(
             watch_history, interval_min, interval_max, "date"
@@ -395,8 +397,9 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
         # Generate plots and stats
         try:
             if self.report_type == base_views.REPORT_TYPES["EXAMPLE"]:
-                interval_min = datetime.now() - timedelta(days=30)
-                interval_max = datetime.now()
+                # The last 30 days, including today.
+                interval_max = timezone.localdate()
+                interval_min = interval_max - timedelta(days=29)
             else:
                 interval_min, interval_max = self.classroom.get_reference_interval()
 
@@ -425,7 +428,7 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
     @staticmethod
     def get_search_history_statistics(  # TODO: Check if should move to shared view
         search_history: list[dict],
-        reference_interval: tuple[datetime, datetime],
+        reference_interval: tuple[date, date],
         n_donations: int,
     ) -> dict:
         """Get search history statistics.
@@ -435,7 +438,7 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
 
         Args:
             search_history: The list of searches.
-            reference_interval: The reference interval as a tuple (start, end).
+            reference_interval: First and last day of the reference interval.
             n_donations: The number of donations the statistics are based on.
 
         Returns:

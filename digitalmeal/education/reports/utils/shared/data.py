@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 import pandas as pd
@@ -9,63 +9,47 @@ from ddm.encryption.models import Decryption
 from ddm.participation.models import Participant
 from ddm.projects.models import DonationProject
 from django.db.models import Prefetch
+from django.utils import timezone
 from spacy import Language
 
 
 def get_entries_in_date_range(
     entries: list[dict],
-    date_min: datetime,
-    date_max: datetime | None = None,
+    date_min: date,
+    date_max: date | None = None,
     date_key: str = "time",
 ) -> list:
     """
-    Filter a series to only keep entries recorded in the given date range.
-    date_key is used to look up the date field in the entries.
+    Filter a list of entries to keep those recorded on a day in the date range.
+
+    The day of an entry is its calendar date in the current time zone. Entry
+    times without a time zone are read as UTC. date_key is used to look up the
+    time field in the entries.
 
     Args:
         entries: List of entries to be filtered.
-        date_min: Entries with min this date are kept in the list.
-        date_max: Entries with max this date are kept in the list.
-        date_key: The identifier used to look up the date field
-            in the entries.
+        date_min: First day of the range (included).
+        date_max: Last day of the range (included). Defaults to today.
+        date_key: The identifier used to look up the time field in the entries.
 
     Returns:
-        list[dict]: The list of entries with dates in the date range.
+        list[dict]: The entries recorded on a day in the date range.
     """
-    date_min = make_tz_aware(date_min)
+    if date_max is None:
+        date_max = timezone.localdate()
 
-    if not date_max:
-        date_max = datetime.now()
-    date_max = make_tz_aware(date_max)
-
-    dates = pd.to_datetime(
+    entry_times = pd.to_datetime(
         [entry.get(date_key) for entry in entries],
         errors="coerce",
         utc=True,
         format="mixed",
-    )
-    dates = dates.tz_convert(date_min.tzinfo)
+    ).tz_convert(timezone.get_current_timezone())
 
-    mask = (dates >= date_min) & (dates <= date_max)
-    return [entry for entry, keep in zip(entries, mask, strict=False) if keep]
-
-
-def make_tz_aware(
-    date: datetime,
-) -> datetime:  # TODO: Check if timezone should be derived from server.
-    """
-    Check if a date is timezone-aware. If not, add timezone.utc as default.
-
-    Args:
-        date: Date to be checked.
-
-    Returns:
-        datetime: Timezone aware date.
-    """
-    if date.tzinfo is not None and date.tzinfo.utcoffset(date) is not None:
-        return date
-    else:
-        return date.replace(tzinfo=UTC)
+    return [
+        entry
+        for entry, entry_time in zip(entries, entry_times, strict=True)
+        if not pd.isna(entry_time) and date_min <= entry_time.date() <= date_max
+    ]
 
 
 def normalize_datetime(

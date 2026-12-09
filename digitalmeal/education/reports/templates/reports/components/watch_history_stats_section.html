@@ -45,7 +45,7 @@
           <!-- TODO(optimization): Separate shorts from regular videos. -->
           <p>Angeschaute Videos: {{ stats_overall.n_videos|format_number }}</p>
           {% if stats_overall.n_videos_unique %}<p>Unterschiedliche Videos: {{ stats_overall.n_videos_unique|format_number }}</p>{% endif %}
-          <p>Durchschnittliche Anzahl Videos: {{ stats_overall.n_videos_per_day|format_number }}</p>
+          <p>Durchschnittliche Anzahl Videos pro Tag{% if target == "class" %} (ganze Klasse){% endif %}: {{ stats_overall.n_videos_per_day|format_number }}</p>
         </div>
 
         <div class="col-11 col-md-6 pt-4 pb-4 p-2 p-md-5 bg-yellow-darker">
@@ -54,7 +54,7 @@
           </div>
           <p>Angeschaute Videos: {{ stats_interval.n_videos|format_number }}</p>
           {% if stats_interval.n_videos_unique %}<p>Unterschiedliche Videos: {{ stats_interval.n_videos_unique|format_number }}</p>{% endif %}
-          <p>Durchschnittliche Anzahl Videos: {{ stats_interval.n_videos_per_interval|format_number }}</p>
+          <p>Durchschnittliche Anzahl Videos pro Tag{% if target == "class" %} (ganze Klasse){% endif %}: {{ stats_interval.n_videos_per_interval|format_number }}</p>
         </div>
       </div>
       <!-- TODO(optimization): Add CH-Vergleich, wenn verfügbar. -->
