@@ -450,7 +450,7 @@ class GetDonationsClassMixin(GetDonationsMixin):
                 fewer than five participants contributed valid data).
         """
         decryptor = Decryption(self.project.secret, self.project.get_salt())
-        min_n_donations = 5
+        min_n_donations = 5  # TODO: Move to a setting
 
         clean_donations = {}
         participants_with_data = set()
@@ -522,6 +522,34 @@ class BlueprintReportMixin:
                 donation_data.append(blueprint_donation.get("data"))
 
         return donation_data
+
+    def load_blueprint_variants_donation_data(
+        self, blueprint_names: list[str]
+    ) -> list[list]:
+        """Loads the donation data of all blueprints that hold the same data type.
+
+        Args:
+            blueprint_names: Blueprint name variants, in order of preference.
+
+        Returns:
+            list: One donation data list per participant.
+        """
+        data_by_participant = {}
+        for blueprint_name in blueprint_names:
+            blueprint_donation = self.donations.get(blueprint_name)
+            if blueprint_donation is None:
+                continue
+
+            if not isinstance(blueprint_donation, list):
+                blueprint_donation = [blueprint_donation]
+
+            for donation in blueprint_donation:
+                if donation.get("data"):
+                    data_by_participant.setdefault(
+                        donation.get("participant"), donation.get("data")
+                    )
+
+        return list(data_by_participant.values())
 
     def clean_blueprint_donation_data(self, donation_data: list[list]):
         """Cleans the donation data for the given blueprint donation data.

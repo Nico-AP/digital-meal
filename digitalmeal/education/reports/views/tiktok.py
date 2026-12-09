@@ -76,12 +76,9 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
     ) -> WatchHistoryData:
         return extract_watch_history_data(donation_data)
 
-    def get_wh_data(self) -> WatchHistoryData | None:
-        for name in self.blueprint_names:
-            bp_data = self.get_blueprint_donation_data(name)
-            if bp_data and bp_data.get("video_ids"):
-                return bp_data
-        return None
+    def get_wh_data(self) -> WatchHistoryData:
+        donation_data = self.load_blueprint_variants_donation_data(self.blueprint_names)
+        return self.clean_blueprint_donation_data(donation_data)
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
@@ -342,7 +339,7 @@ class WatchHistorySectionsExample(
         """Overwrites original function, bc example data is not retrieved from db."""
         return None
 
-    def load_blueprint_donation_data(self, *args, **kwargs) -> list[list]:
+    def load_blueprint_variants_donation_data(self, *args, **kwargs) -> list[list]:
         """Overwrites original function to return synthetic donation data.
 
         Returns:
@@ -369,12 +366,9 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
     ]
     sh_data: SearchHistoryData = None
 
-    def get_search_data(self) -> SearchHistoryData | None:
-        for name in self.blueprint_names:
-            bp_data = self.get_blueprint_donation_data(name)
-            if bp_data and bp_data.get("search_terms"):
-                return bp_data
-        return None
+    def get_search_data(self) -> SearchHistoryData:
+        donation_data = self.load_blueprint_variants_donation_data(self.blueprint_names)
+        return self.clean_blueprint_donation_data(donation_data)
 
     def clean_blueprint_donation_data(
         self, donation_data: list[list]
@@ -529,7 +523,7 @@ class SearchHistorySectionsExample(
         """Overwrites original function, bc. example data is not retrieved from db."""
         return None
 
-    def load_blueprint_donation_data(self, *args, **kwargs) -> list[list]:
+    def load_blueprint_variants_donation_data(self, *args, **kwargs) -> list[list]:
         """Overwrites original function to return synthetic donation data.
 
         Returns:
