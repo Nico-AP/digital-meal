@@ -1,5 +1,7 @@
 import requests
 
+OEMBED_TIMEOUT_SECONDS = 5
+
 
 def get_tiktok_video_metadata(
     video_id: str, session: requests.Session | None = None
@@ -13,7 +15,7 @@ def get_tiktok_video_metadata(
     )
 
     try:
-        response = session.get(url)
+        response = session.get(url, timeout=OEMBED_TIMEOUT_SECONDS)
         response.raise_for_status()
         data = response.json()
     except:  # noqa: E722

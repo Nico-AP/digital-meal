@@ -53,7 +53,7 @@ class JsonFormatter(logging.Formatter):
             ]:
                 log_data[key] = value
 
-        return json.dumps(log_data)
+        return json.dumps(log_data, default=str)
 
 
 def log_security_event(

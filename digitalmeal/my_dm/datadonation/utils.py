@@ -1,4 +1,4 @@
-from ddm.datadonation.models import DataDonation, DonationBlueprint
+from ddm.datadonation.models import DataDonation
 from ddm.participation.models import Participant
 from ddm.projects.models import DonationProject
 from django.conf import settings
@@ -13,14 +13,6 @@ from digitalmeal.my_dm.datadonation.constants import (
 def get_tiktok_project() -> DonationProject:
     """Returns project or raises exception"""
     return DonationProject.objects.get(slug=TIKTOK_PROJECT_SLUG)
-
-
-def get_tiktok_wh_bp(project_id: int | None) -> DonationBlueprint:
-    """Returns blueprint or raises exception"""
-    return DonationBlueprint.objects.get(
-        project__id=project_id or get_tiktok_project(),
-        name=TIKTOK_WATCH_HISTORY_BP_NAME,
-    )
 
 
 def get_tiktok_wh_data(participant: Participant, ddm_project_id: int | None):
@@ -40,7 +32,7 @@ def get_tiktok_wh_data(participant: Participant, ddm_project_id: int | None):
     ]
 
     data_donation = DataDonation.objects.filter(
-        project__pk=ddm_project_id,
+        project=ddm_project,
         blueprint__name__in=valid_blueprint_names,
         participant=participant,
         data_extraction_state=DataDonation.DataExtractionState.DATA_EXTRACTED,

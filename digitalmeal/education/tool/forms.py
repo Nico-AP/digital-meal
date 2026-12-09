@@ -202,11 +202,14 @@ class ClassroomModuleForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         base_module = cleaned_data.get("base_module")
-        allowed_sub_modules = base_module.get_active_sub_modules()
-        sub_modules = []
-        for sub_module in cleaned_data["sub_modules"]:
-            if sub_module in allowed_sub_modules:
-                sub_modules.append(sub_module)
+        if base_module is None:
+            # The base_module field already reports why it is missing.
+            return cleaned_data
 
-        cleaned_data["sub_modules"] = sub_modules
+        allowed_sub_modules = base_module.get_active_sub_modules()
+        cleaned_data["sub_modules"] = [
+            sub_module
+            for sub_module in cleaned_data.get("sub_modules", [])
+            if sub_module in allowed_sub_modules
+        ]
         return cleaned_data

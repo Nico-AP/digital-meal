@@ -58,7 +58,7 @@ class ToolMainPage(LoginRequiredMixin, ListView):
         return context
 
 
-class ClassroomDetail(OwnershipRequiredMixin, LoginRequiredMixin, DetailView):
+class ClassroomDetail(LoginRequiredMixin, OwnershipRequiredMixin, DetailView):
     """Display participation overview statistics for a classroom."""
 
     model = Classroom
@@ -67,19 +67,18 @@ class ClassroomDetail(OwnershipRequiredMixin, LoginRequiredMixin, DetailView):
     slug_url_kwarg = "url_id"
     template_name = "tool/class/detail.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        obj = self.get_object()
-        if not obj.base_module:
-            return redirect(
-                reverse_lazy("class_assign_module", kwargs={"url_id": obj.url_id})
-            )
+    def get(self, request, *args, **kwargs):
+        # Runs after the login and ownership checks in dispatch(), so
+        # redirects don't reveal the state of other teachers' classes.
+        self.object = self.get_object()
+        if not self.object.base_module:
+            return redirect("class_assign_module", url_id=self.object.url_id)
 
-        if not obj.is_active:
-            return redirect(
-                reverse_lazy("class_expired", kwargs={"url_id": obj.url_id})
-            )
+        if not self.object.is_active:
+            return redirect("class_expired", url_id=self.object.url_id)
 
-        return super().dispatch(request, *args, **kwargs)
+        context = self.get_context_data(object=self.object)
+        return self.render_to_response(context)
 
     def get_participation_url(self):
         """
@@ -192,7 +191,7 @@ class ClassroomCreate(LoginRequiredMixin, CreateView):
         )
 
 
-class ClassroomAssignModule(LoginRequiredMixin, UpdateView):
+class ClassroomAssignModule(LoginRequiredMixin, OwnershipRequiredMixin, UpdateView):
     """Assign a module to a classroom."""
 
     model = Classroom
@@ -202,16 +201,22 @@ class ClassroomAssignModule(LoginRequiredMixin, UpdateView):
     template_name = "tool/class/assign_module.html"
     form_class = ClassroomModuleForm
 
-    def dispatch(self, request, *args, **kwargs):
-        # If classroom has module already assigned, redirect to overview
-        obj = self.get_object()
-        if obj.base_module:
-            return redirect(reverse_lazy("class_detail", kwargs={"url_id": obj.url_id}))
-        return super().dispatch(request, *args, **kwargs)
+    def redirect_if_module_assigned(self):
+        """Redirect to the class overview if the class already has a module."""
+        classroom = self.get_object()
+        if classroom.base_module:
+            return redirect(classroom)
+        return None
 
-    def form_valid(self, form):
-        form.instance.owner = self.request.user
-        return super().form_valid(form)
+    def get(self, request, *args, **kwargs):
+        return self.redirect_if_module_assigned() or super().get(
+            request, *args, **kwargs
+        )
+
+    def post(self, request, *args, **kwargs):
+        return self.redirect_if_module_assigned() or super().post(
+            request, *args, **kwargs
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -222,28 +227,3 @@ class ClassroomAssignModule(LoginRequiredMixin, UpdateView):
 
 class ClassroomExpired(LoginRequiredMixin, OwnershipRequiredMixin, TemplateView):
     template_name = "tool/class/expired.html"
-
-
-class ClassroomDoesNotExist(LoginRequiredMixin, TemplateView):
-    template_name = "tool/class/does_not_exist.html"
-
-
-class TeacherEdit(LoginRequiredMixin, UpdateView):
-    """Edit teacher account details."""
-
-    model = Teacher
-    fields = []
-    template_name = "website/form.html"
-
-    def dispatch(self, request, *args, **kwargs):
-        """Make sure users can only edit their own profile."""
-        teacher_id = self.kwargs.get("id", None)
-        if teacher_id is None:
-            raise Http404()
-
-        teacher = get_object_or_404(Teacher, user=request.user)
-
-        if teacher.user == request.user or request.user.is_superuser:
-            return super().dispatch(request, *args, **kwargs)
-
-        raise Http404()

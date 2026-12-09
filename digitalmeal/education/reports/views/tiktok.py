@@ -1,7 +1,6 @@
 import logging
 import time
-from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pandas as pd
 import requests
@@ -76,12 +75,9 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
     ) -> WatchHistoryData:
         return extract_watch_history_data(donation_data)
 
-    def get_wh_data(self) -> WatchHistoryData | None:
-        for name in self.blueprint_names:
-            bp_data = self.get_blueprint_donation_data(name)
-            if bp_data and bp_data.get("video_ids"):
-                return bp_data
-        return None
+    def get_wh_data(self) -> WatchHistoryData:
+        donation_data = self.load_blueprint_variants_donation_data(self.blueprint_names)
+        return self.clean_blueprint_donation_data(donation_data)
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
@@ -111,8 +107,9 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
 
         try:
             if self.report_type == base_views.REPORT_TYPES["EXAMPLE"]:
-                interval_min = datetime.now() - timedelta(days=30)
-                interval_max = datetime.now()
+                # The last 30 days, including today.
+                interval_max = timezone.localdate()
+                interval_min = interval_max - timedelta(days=29)
             else:
                 interval_min, interval_max = self.classroom.get_reference_interval()
 
@@ -173,7 +170,7 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
         max_date = max(date_list)
         date_range = max_date - min_date
 
-        if date_range == 0:
+        if date_range.days == 0:
             n_videos_per_day = len(video_ids)
         else:
             n_videos_per_day = len(video_ids) / date_range.days
@@ -191,14 +188,14 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
     @staticmethod
     def get_interval_statistics(
         watch_history: list[dict],
-        reference_interval: tuple[datetime, datetime],
+        reference_interval: tuple[date, date],
         n_donations: int = 1,
     ) -> dict:
         """Get general watch history statistics for classroom reference interval.
 
         Args:
             watch_history: The list of watched videos.
-            reference_interval: The reference interval as a tuple (start, end).
+            reference_interval: First and last day of the reference interval.
             n_donations: The number of donations the statistics are based on.
 
         Returns:
@@ -206,7 +203,8 @@ class WatchHistorySectionsMixin(base_views.BlueprintReportMixin):
         """
         interval_min = reference_interval[0]
         interval_max = reference_interval[1]
-        interval_length = (interval_max - interval_min).days
+        # Both the first and the last day are included.
+        interval_length = (interval_max - interval_min).days + 1
 
         wh_interval = shared_data_utils.get_entries_in_date_range(
             watch_history, interval_min, interval_max, "date"
@@ -342,7 +340,7 @@ class WatchHistorySectionsExample(
         """Overwrites original function, bc example data is not retrieved from db."""
         return None
 
-    def load_blueprint_donation_data(self, *args, **kwargs) -> list[list]:
+    def load_blueprint_variants_donation_data(self, *args, **kwargs) -> list[list]:
         """Overwrites original function to return synthetic donation data.
 
         Returns:
@@ -354,7 +352,9 @@ class WatchHistorySectionsExample(
 
 
 # SEARCH HISTORY REPORT SECTIONS
-class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
+class SearchHistorySectionsMixin(
+    base_views.SearchHistoryWordcloudMixin, base_views.BlueprintReportMixin
+):
     """Adds the data needed to render the search history report sections.
 
     Must be used together with either GetDonationClassMixin or
@@ -369,12 +369,9 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
     ]
     sh_data: SearchHistoryData = None
 
-    def get_search_data(self) -> SearchHistoryData | None:
-        for name in self.blueprint_names:
-            bp_data = self.get_blueprint_donation_data(name)
-            if bp_data and bp_data.get("search_terms"):
-                return bp_data
-        return None
+    def get_search_data(self) -> SearchHistoryData:
+        donation_data = self.load_blueprint_variants_donation_data(self.blueprint_names)
+        return self.clean_blueprint_donation_data(donation_data)
 
     def clean_blueprint_donation_data(
         self, donation_data: list[list]
@@ -401,8 +398,9 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
         # Generate plots and stats
         try:
             if self.report_type == base_views.REPORT_TYPES["EXAMPLE"]:
-                interval_min = datetime.now() - timedelta(days=30)
-                interval_max = datetime.now()
+                # The last 30 days, including today.
+                interval_max = timezone.localdate()
+                interval_min = interval_max - timedelta(days=29)
             else:
                 interval_min, interval_max = self.classroom.get_reference_interval()
 
@@ -431,7 +429,7 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
     @staticmethod
     def get_search_history_statistics(  # TODO: Check if should move to shared view
         search_history: list[dict],
-        reference_interval: tuple[datetime, datetime],
+        reference_interval: tuple[date, date],
         n_donations: int,
     ) -> dict:
         """Get search history statistics.
@@ -441,7 +439,7 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
 
         Args:
             search_history: The list of searches.
-            reference_interval: The reference interval as a tuple (start, end).
+            reference_interval: First and last day of the reference interval.
             n_donations: The number of donations the statistics are based on.
 
         Returns:
@@ -462,40 +460,6 @@ class SearchHistorySectionsMixin(base_views.BlueprintReportMixin):
             "n_searches_interval": len(sh_interval),
             "n_searches_mean_interval": len(sh_interval) / n_donations,
         }
-
-    def get_terms_for_wordcloud(
-        self,
-    ) -> list[str]:  # TODO: Check if this can be moved to shared view
-        """Get normalized search terms.
-
-        For class reports, only search terms that appear in there normalized
-        form in the watch histories of at least two participants will be
-        included.
-        """
-        if self.report_type != base_views.REPORT_TYPES["CLASS"]:
-            return shared_data_utils.normalize_texts(self.sh_data["search_terms"])
-
-        # Class report:
-        # Normalize search terms.
-        normalized_per_history = []
-        normalized_combined = []
-        for search_terms in self.sh_data["search_terms_separate"]:
-            unique_search_terms = list(set(search_terms))
-            normalized = shared_data_utils.normalize_texts(unique_search_terms)
-            normalized_per_history.append(normalized)
-            normalized_combined.extend(normalized)
-
-        # Identify terms used by at least 2 people.
-        unique_per_history = []
-        for normalized_terms in normalized_per_history:
-            unique_per_history.extend(normalized_terms)
-        term_counter = Counter(unique_per_history)
-        allowed_search_terms = {
-            term for term, count in term_counter.items() if count > 1
-        }
-
-        terms_for_plot = [t for t in normalized_combined if t in allowed_search_terms]
-        return terms_for_plot
 
 
 class SearchHistorySectionsClass(
@@ -529,7 +493,7 @@ class SearchHistorySectionsExample(
         """Overwrites original function, bc. example data is not retrieved from db."""
         return None
 
-    def load_blueprint_donation_data(self, *args, **kwargs) -> list[list]:
+    def load_blueprint_variants_donation_data(self, *args, **kwargs) -> list[list]:
         """Overwrites original function to return synthetic donation data.
 
         Returns:

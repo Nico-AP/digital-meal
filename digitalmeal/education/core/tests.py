@@ -1,14 +1,41 @@
+import json
 import logging
 from unittest.mock import Mock
 
 import requests
 from django.contrib.sessions.middleware import SessionMiddleware
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from digitalmeal.education.core.logging_utils import (
+    JsonFormatter,
     log_requests_exception,
     log_security_event,
 )
+
+
+class TestJsonFormatter(SimpleTestCase):
+    def format_record(self, **extra):
+        record = logging.LogRecord(
+            "test", logging.WARNING, "path.py", 1, "Something happened", None, None
+        )
+        record.__dict__.update(extra)
+        return json.loads(JsonFormatter().format(record))
+
+    def test_message_and_extra_fields_are_included(self):
+        log_data = self.format_record(ip="127.0.0.1")
+
+        self.assertEqual(log_data["message"], "Something happened")
+        self.assertEqual(log_data["level"], "WARNING")
+        self.assertEqual(log_data["ip"], "127.0.0.1")
+
+    def test_extra_object_is_written_as_text(self):
+        class Unserializable:
+            def __str__(self):
+                return "session manager"
+
+        log_data = self.format_record(port_session=Unserializable())
+
+        self.assertEqual(log_data["port_session"], "session manager")
 
 
 class TestLogSecurityEvent(TestCase):

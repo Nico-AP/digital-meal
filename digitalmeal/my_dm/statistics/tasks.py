@@ -1,8 +1,7 @@
 import logging
 
 from celery import shared_task
-from celery.exceptions import MaxRetriesExceededError
-from ddm.datadonation.models import DataDonation
+from ddm.projects.models import DonationProject
 
 from digitalmeal.my_dm.datadonation.utils import get_tiktok_wh_data
 from digitalmeal.my_dm.statistics.models.base import StatisticsRequest, StatisticsScope
@@ -89,23 +88,27 @@ def compute_tiktok_wh_statistics_from_donation(
             "stats_id": str(stats.public_id),
         }
 
-    except DataDonation.DoesNotExist as e:
-        logger.warning("No donated data found for %s: %s", participant.external_id, e)
-        statistics_request.set_failed()
+    except DonationProject.DoesNotExist as e:
+        # A retry won't make a missing project appear.
+        logger.warning(
+            "Donation project not found for request %s: %s", statistics_request.pk, e
+        )
+        statistics_request.set_failed(status_detail="Donation project not found")
+        return None
 
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.warning(
             "Failed to compute statistics for request %s: %s", statistics_request_id, e
         )
-        statistics_request.set_retrying()
-
-        # Retry with exponential backoff
-        try:
-            raise self.retry(
-                countdown=min(60 * (2**self.request.retries), 300),
-                exc=e,
-            ) from e
-        except MaxRetriesExceededError as e:
-            if statistics_request:
-                statistics_request.set_failed()
+        # Check the retries here: once they run out, retry(exc=e) re-raises e
+        # instead of MaxRetriesExceededError.
+        if self.request.retries >= self.max_retries:
+            statistics_request.set_failed()
             raise
+
+        statistics_request.set_retrying()
+        # Retry with exponential backoff
+        raise self.retry(
+            countdown=min(60 * (2**self.request.retries), 300),
+            exc=e,
+        ) from e
