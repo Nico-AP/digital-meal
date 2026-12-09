@@ -17,8 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def delete_donations(participant: Participant, project: DonationProject) -> None:
-    """
-    Deletes all donations by the provided participant.
+    """Deletes all donations by the provided participant.
 
     Args:
         participant: A Participant instance for which the donation should be deleted.
@@ -50,10 +49,9 @@ def delete_response(participant: Participant, project: DonationProject) -> None:
 
 
 def create_job_logs(cleaning_stats: dict) -> None:
-    """
-    Tries to create a log in the DDM project
+    """Tries to create a log in the DDM project
 
-    Fails silently.
+    Failures are logged but do not stop the command.
 
     Args:
         cleaning_stats: A dictionary holding the cleaning statistics as:
@@ -87,8 +85,11 @@ def create_job_logs(cleaning_stats: dict) -> None:
                 exception_type="CRONJOB PARTICIPANT CLEANING",
                 message=message,
             )
-        except:  # noqa: E722, S110  TODO
-            pass
+        except Exception:
+            logger.exception(
+                "Clean Participant Command: Could not create job log for project: %s",
+                stats["project"].pk,
+            )
     return
 
 
@@ -104,7 +105,7 @@ def initialize_cleaning_stats() -> dict:
     projects = DonationProject.objects.all()
     for project in projects:
         cleaning_stats[project.pk] = {
-            "project": project.pk,
+            "project": project,
             "n_checked": 0,
             "n_donations_deleted": 0,
             "n_responses_deleted": 0,
@@ -135,27 +136,19 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
-        ref_datetime = timezone.now() - timedelta(
-            days=settings.DAYS_TO_DONATION_DELETION
+        ref_date = timezone.localdate(
+            timezone.now() - timedelta(days=settings.DAYS_TO_DONATION_DELETION)
         )
-        participants_to_check = Participant.objects.filter(
-            start_time__date=ref_datetime.date(),
-        )
+        participants_to_check = Participant.objects.filter(start_time__date=ref_date)
         cleaning_stats = initialize_cleaning_stats()
         serializer_contexts = {}
 
         for participant in participants_to_check:
-            responses = QuestionnaireResponse.objects.filter(participant=participant)
-
-            if len(responses) > 1:
-                logger.warning(
-                    "Clean Participant Command: "
-                    "Found more than one response for participant: %s",
-                    participant.external_id,
-                )
-                continue
-
-            response = responses.first()
+            # A participant belongs to one project and can have at most one
+            # response per project.
+            response = QuestionnaireResponse.objects.filter(
+                participant=participant
+            ).first()
             if response is None:
                 logger.warning(
                     "Clean Participant Command: Found no response for participant: %s",
