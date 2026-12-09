@@ -1,8 +1,11 @@
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
+import requests
 from django.contrib.auth import get_user_model
+from django.contrib.messages import get_messages
+from django.contrib.messages.storage.fallback import FallbackStorage
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.test import TestCase, override_settings
@@ -21,9 +24,128 @@ from digitalmeal.shared.portability.views import (
     TikTokAuthView,
     TikTokCallbackView,
     TikTokCheckDownloadAvailabilityView,
+    get_portability_context,
+    redirect_to_abort_view,
+    redirect_to_auth_view,
+    redirect_to_failed_view,
 )
+from digitalmeal.shared.routing.urls import absolute_reverse
 
 User = get_user_model()
+
+
+def get_request_with_messages(path="/"):
+    """Return a request with session and message storage, as the middleware sets."""
+    request = get_request_with_session(path)
+    request._messages = FallbackStorage(request)
+    return request
+
+
+def connect_tiktok(client, open_id="test-open-id"):
+    """Store a valid access token and its open_id in the client's session."""
+    access_token = TikTokAccessToken.objects.create(
+        open_id=open_id,
+        token="test-token",
+        token_expiration_date=timezone.now() + timedelta(hours=1),
+        refresh_token="refresh_token",
+        refresh_token_expiration_date=timezone.now() + timedelta(hours=1),
+        token_type="bearer",
+    )
+    session = client.session
+    session[PortabilitySessionManager.SESSION_KEY] = {
+        "context": PortabilityContexts.DM_EDU,
+        "state_token": None,
+        "tiktok_open_id": open_id,
+    }
+    session.save()
+    return access_token
+
+
+class TestGetPortabilityContext(TestCase):
+    def test_returns_context_from_session(self):
+        request = get_request_with_session()
+        PortabilitySessionManager.from_request(request).update(
+            context=PortabilityContexts.MY_DM
+        )
+
+        self.assertEqual(get_portability_context(request), PortabilityContexts.MY_DM)
+
+    def test_falls_back_to_context_of_state_token_in_url(self):
+        token = OAuthStateToken.objects.create(context=PortabilityContexts.MY_DM)
+        request = get_request_with_session(f"/callback/?state={token.token}")
+
+        self.assertEqual(get_portability_context(request), PortabilityContexts.MY_DM)
+
+    def test_returns_none_without_session_context_or_known_state(self):
+        request = get_request_with_session("/callback/?state=unknown")
+
+        self.assertIsNone(get_portability_context(request))
+
+
+class TestRedirectToAuthView(TestCase):
+    def test_redirects_to_mdm_router_in_mdm_context(self):
+        request = get_request_with_messages()
+        PortabilitySessionManager.from_request(request).update(
+            context=PortabilityContexts.MY_DM
+        )
+
+        response = redirect_to_auth_view(request)
+
+        self.assertEqual(
+            response.url, absolute_reverse("mdm:userflow:portability_auth_router")
+        )
+
+    def test_redirects_to_tiktok_auth_in_education_context(self):
+        response = redirect_to_auth_view(get_request_with_messages())
+
+        self.assertEqual(response.url, reverse("tiktok_auth"))
+
+    def test_shows_message_to_user(self):
+        request = get_request_with_messages()
+
+        redirect_to_auth_view(request, "Bitte erneut verbinden.")
+
+        self.assertEqual(
+            [str(m) for m in get_messages(request)], ["Bitte erneut verbinden."]
+        )
+
+
+class TestRedirectToAbortView(TestCase):
+    def test_redirects_to_mdm_router_in_mdm_context(self):
+        request = get_request_with_session()
+        PortabilitySessionManager.from_request(request).update(
+            context=PortabilityContexts.MY_DM
+        )
+
+        response = redirect_to_abort_view(request)
+
+        self.assertEqual(
+            response.url, absolute_reverse("mdm:userflow:portability_abort_router")
+        )
+
+    def test_redirects_to_tiktok_auth_in_education_context(self):
+        response = redirect_to_abort_view(get_request_with_session())
+
+        self.assertEqual(response.url, reverse("tiktok_auth"))
+
+
+class TestRedirectToFailedView(TestCase):
+    def test_redirects_to_mdm_router_in_mdm_context(self):
+        request = get_request_with_session()
+        PortabilitySessionManager.from_request(request).update(
+            context=PortabilityContexts.MY_DM
+        )
+
+        response = redirect_to_failed_view(request)
+
+        self.assertEqual(
+            response.url, absolute_reverse("mdm:userflow:portability_failed_router")
+        )
+
+    def test_redirects_to_tiktok_auth_in_education_context(self):
+        response = redirect_to_failed_view(get_request_with_session())
+
+        self.assertEqual(response.url, reverse("tiktok_auth"))
 
 
 class TestTikTokAuthView(TestCase):
@@ -279,30 +401,11 @@ class TestTikTokCallbackView(TestCase):
 
 
 class TestTikTokAwaitDownloadView(TestCase):
-    def setUp(self):
-        self.open_id = "test-open-id"
-        self.access_token = TikTokAccessToken.objects.create(
-            open_id=self.open_id,
-            token="test-token",
-            token_expiration_date=timezone.now() + timedelta(hours=1),
-            refresh_token="refresh_token",
-            refresh_token_expiration_date=timezone.now() + timedelta(hours=1),
-            token_type="bearer",
-        )
+    def test_await_page_is_shown_when_connected(self):
+        connect_tiktok(self.client)
 
-    def test_download_await_view_200(self):
-        self.client.get("/")
+        response = self.client.get(reverse("tiktok_await_data_download"))
 
-        session = self.client.session
-        session[PortabilitySessionManager.SESSION_KEY] = {
-            "context": "DM_EDU",
-            "state_token": None,
-            "tiktok_open_id": self.open_id,
-        }
-        session.save()
-
-        url = reverse("tiktok_auth")
-        response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
 
 
@@ -422,6 +525,119 @@ class TestTikTokCheckDownloadAvailabilityView(TestCase):
 
         self.assertEqual(self.view.template_name, self.view.template_expired)
         self.assertEqual(data_request.status, "expired")
+
+
+class TestTikTokDataDownloadView(TestCase):
+    STREAM_PATH = (
+        "digitalmeal.shared.portability.views.TikTokPortabilityAPIClient"
+        ".stream_download_requested_data"
+    )
+
+    def setUp(self):
+        self.access_token = connect_tiktok(self.client)
+        self.url = reverse("tiktok_download_data")
+
+    def create_ready_request(self):
+        return TikTokDataRequest.objects.create(
+            open_id=self.access_token.open_id,
+            request_id=1234,
+            status=TikTokDataRequest.State.READY,
+        )
+
+    def test_streams_data_of_ready_request(self):
+        data_request = self.create_ready_request()
+
+        with patch(
+            self.STREAM_PATH, return_value=HttpResponse(b"zip")
+        ) as stream_download:
+            response = self.client.post(self.url)
+
+        self.assertEqual(response.content, b"zip")
+        stream_download.assert_called_once_with(data_request)
+
+    def test_returns_404_without_ready_request(self):
+        TikTokDataRequest.objects.create(
+            open_id=self.access_token.open_id,
+            request_id=1234,
+            status=TikTokDataRequest.State.PENDING,
+        )
+
+        with patch(self.STREAM_PATH) as stream_download:
+            response = self.client.post(self.url)
+
+        self.assertEqual(response.status_code, 404)
+        stream_download.assert_not_called()
+
+    def test_ignores_ready_request_of_other_user(self):
+        TikTokDataRequest.objects.create(
+            open_id="other-open-id",
+            request_id=1234,
+            status=TikTokDataRequest.State.READY,
+        )
+
+        response = self.client.post(self.url)
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_returns_502_when_download_fails(self):
+        self.create_ready_request()
+
+        with patch(self.STREAM_PATH, side_effect=ConnectionError("TikTok down")):
+            response = self.client.post(self.url)
+
+        self.assertEqual(response.status_code, 502)
+
+
+@patch("digitalmeal.shared.portability.views.time.sleep")
+@patch("digitalmeal.shared.portability.views.requests.get")
+class TestTikTokDataReviewView(TestCase):
+    def setUp(self):
+        connect_tiktok(self.client)
+        self.url = reverse("tiktok_data_review")
+
+    def user_info_response(self, payload):
+        response = MagicMock()
+        response.json.return_value = payload
+        return response
+
+    def test_user_info_is_shown_without_union_id(self, requests_get, sleep):
+        requests_get.return_value = self.user_info_response(
+            {"data": {"user": {"union_id": "u-1", "display_name": "max_muster"}}}
+        )
+
+        response = self.client.get(self.url)
+
+        self.assertTrue(response.context["user_info_retrieved"])
+        self.assertEqual(response.context["user_info"], {"Display Name": "max_muster"})
+
+    def test_user_info_is_missing_when_response_has_no_user(self, requests_get, sleep):
+        for payload in ({"error": {}}, {"data": {"other": 1}}):
+            with self.subTest(payload=payload):
+                requests_get.return_value = self.user_info_response(payload)
+
+                response = self.client.get(self.url)
+
+                self.assertFalse(response.context["user_info_retrieved"])
+                self.assertIsNone(response.context["user_info"])
+
+    def test_failed_request_is_retried(self, requests_get, sleep):
+        requests_get.side_effect = [
+            requests.exceptions.ConnectionError(),
+            self.user_info_response({"data": {"user": {"display_name": "max_muster"}}}),
+        ]
+
+        response = self.client.get(self.url)
+
+        self.assertTrue(response.context["user_info_retrieved"])
+
+    def test_error_is_shown_after_three_failed_requests(self, requests_get, sleep):
+        requests_get.side_effect = requests.exceptions.ConnectionError()
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(requests_get.call_count, 3)
+        self.assertEqual(response.context["error"], "request_exception")
+        self.assertFalse(response.context["user_info_retrieved"])
 
 
 class TestTikTokDisconnectView(TestCase):

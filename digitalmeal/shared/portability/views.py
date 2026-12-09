@@ -101,9 +101,9 @@ def redirect_to_abort_view(
         redirect_url = absolute_reverse("mdm:userflow:portability_abort_router")
         return redirect(redirect_url)
     else:
-        # TODO: This endpoint must still be implemented;
-        #  presumably relevant, once we see an error, that this view is missing.
-        return redirect("portability_abort")
+        # The education flow has no page of its own for a cancelled login, so the
+        # user goes back to the start of the TikTok connection.
+        return redirect("tiktok_auth")
 
 
 def redirect_to_failed_view(
@@ -749,15 +749,14 @@ class TikTokDataReviewView(
             response = None
 
         if response:
-            user_data = response.get("data")
-            if user_data:
-                user_info = user_data.get("user")
+            user_info = (response.get("data") or {}).get("user")
+            if user_info:
                 user_info.pop("union_id", None)
                 user_info = self.prettify_user_info(user_info)
                 user_info_retrieved = True
             else:
                 logger.warning(
-                    'Response from TikTok User Info API is missing "data" key.'
+                    "Response from TikTok User Info API is missing the user data."
                 )
                 user_info = None
 
